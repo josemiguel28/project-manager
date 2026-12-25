@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\Payroll\Livewire;
+namespace App\Modules\Payroll\Livewire\Weeks;
 
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -15,6 +15,6 @@ class WeekManager extends Component
 
     public function render()
     {
-        return view('livewire.weeks.index');
+        return view('payroll::weeks.index');
     }
 }

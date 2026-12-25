@@ -2,32 +2,44 @@
 
 namespace App\Modules\Payroll\Models;
 
+use App\Modules\Payroll\Enums\PaymentStatus;
+use Database\Factories\WorkerWeekEntryFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+#[Fillable([
+    'work_week_id',
+    'worker_id',
+    'base_pay',
+    'extra_amount',
+    'extra_categories',
+    'extra_notes',
+    'payment_status',
+    'payment_notes',
+    'paid_at',
+])]
 class WorkerWeekEntry extends Model
 {
-    protected $fillable = [
-        'work_week_id',
-        'worker_id',
-        'base_pay',
-        'extra_amount',
-        'extra_notes',
-        'payment_status',
-        'payment_notes',
-        'paid_at',
-    ];
+    /** @use HasFactory<WorkerWeekEntryFactory> */
+    use HasFactory;
 
-    protected $casts = [
-        'base_pay' => 'decimal:2',
-        'extra_amount' => 'decimal:2',
-        'paid_at' => 'date',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'base_pay' => 'decimal:2',
+            'extra_amount' => 'decimal:2',
+            'extra_categories' => 'array',
+            'payment_status' => PaymentStatus::class,
+            'paid_at' => 'date',
+        ];
+    }
 
     public function worker(): BelongsTo
     {
-        return $this->belongsTo(Worker::class);
+        return $this->belongsTo(Worker::class)->withTrashed();
     }
 
     public function workWeek(): BelongsTo
@@ -47,5 +59,10 @@ class WorkerWeekEntry extends Model
         }
 
         return (float) ($this->base_pay ?? 0) + (float) ($this->extra_amount ?? 0);
+    }
+
+    protected static function newFactory(): WorkerWeekEntryFactory
+    {
+        return WorkerWeekEntryFactory::new();
     }
 }

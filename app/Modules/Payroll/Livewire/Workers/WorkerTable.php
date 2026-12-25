@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Modules\Payroll\Livewire;
+namespace App\Modules\Payroll\Livewire\Workers;
 
 use App\Modules\Payroll\Services\PayrollService;
+use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -10,7 +11,7 @@ use Livewire\Component;
 class WorkerTable extends Component
 {
     #[Computed]
-    public function workers()
+    public function workers(): Collection
     {
         return app(PayrollService::class)->getWorkers();
     }
@@ -20,9 +21,9 @@ class WorkerTable extends Component
         $this->dispatch('open-worker-edit-modal', id: $id);
     }
 
-    public function toggleActive(int $id): void
+    public function toggleActive(int $id, PayrollService $service): void
     {
-        app(PayrollService::class)->toggleWorkerActive($id);
+        $service->toggleWorkerActive($id);
         unset($this->workers);
     }
 
@@ -34,6 +35,6 @@ class WorkerTable extends Component
 
     public function render()
     {
-        return view('livewire.workers.table');
+        return view('payroll::workers.table');
     }
 }

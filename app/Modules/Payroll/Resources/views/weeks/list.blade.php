@@ -1,25 +1,7 @@
 <div>
     @php
-        $monthNames = [
-            1 => 'Enero',   2 => 'Febrero', 3 => 'Marzo',    4 => 'Abril',
-            5 => 'Mayo',    6 => 'Junio',   7 => 'Julio',    8 => 'Agosto',
-            9 => 'Septiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre',
-        ];
+        $groups = $this->groupedWeeks;
         $currentMonthKey = now()->format('Y-m');
-
-        // Group weeks by year-month key (service already orders DESC, so groups appear newest-first)
-        $groups = [];
-        foreach ($this->workWeeks as $week) {
-            $key = $week->start_date->format('Y-m');
-            if (! isset($groups[$key])) {
-                $groups[$key] = [
-                    'label' => $monthNames[$week->start_date->month] . ' ' . $week->start_date->year,
-                    'weeks' => [],
-                ];
-            }
-            $groups[$key]['weeks'][] = $week;
-        }
-
         $defaultOpen = array_key_exists($currentMonthKey, $groups) ? $currentMonthKey : array_key_first($groups);
     @endphp
 
@@ -39,13 +21,9 @@
 
             @foreach ($groups as $monthKey => $group)
                 @php
-                    $monthTotal    = 0;
-                    $pendingCount  = 0;
-                    $weekCount     = count($group['weeks']);
-                    foreach ($group['weeks'] as $w) {
-                        $monthTotal   += $w->entries->sum(fn ($e) => (float) ($e->base_pay ?? 0) + (float) ($e->extra_amount ?? 0));
-                        $pendingCount += $w->entries->where('payment_status', 'pending')->count();
-                    }
+                    $weekCount = count($group['weeks']);
+                    $pendingCount = $group['pending_count'];
+                    $monthTotal = $group['total'];
                 @endphp
 
                 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -56,7 +34,6 @@
                         x-on:click="open = (open === @js($monthKey)) ? null : @js($monthKey)"
                         class="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-slate-50"
                     >
-                        {{-- Chevron --}}
                         <svg
                             :class="open === @js($monthKey) ? 'rotate-180' : ''"
                             class="h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200"
@@ -65,7 +42,6 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                         </svg>
 
-                        {{-- Month info --}}
                         <div class="flex-1">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="text-lg font-bold text-slate-900">{{ $group['label'] }}</span>
@@ -95,25 +71,19 @@
                         x-transition:leave-end="opacity-0 -translate-y-1"
                         class="divide-y divide-slate-100 border-t border-slate-100"
                     >
-                        @foreach ($group['weeks'] as $week)
+                        @foreach ($group['weeks'] as $item)
                             @php
-                                $weekTotal   = $week->entries->sum(fn ($e) => (float) ($e->base_pay ?? 0) + (float) ($e->extra_amount ?? 0));
-                                $paidCount   = $week->entries->where('payment_status', 'paid')->count();
-                                $totalWorkers = $week->entries->count();
-
-                                $start = $week->start_date;
-                                $end   = $week->end_date;
-                                $rangeLabel = ($start->month === $end->month)
-                                    ? $start->day . ' - ' . $end->day . ' de ' . $monthNames[$start->month]
-                                    : $start->day . ' de ' . $monthNames[$start->month] . ' - ' . $end->day . ' de ' . $monthNames[$end->month];
+                                $week = $item['week'];
+                                $weekTotal = $item['total'];
+                                $paidCount = $item['paid_count'];
+                                $totalWorkers = $item['worker_count'];
                             @endphp
 
                             <div wire:key="week-{{ $week->id }}" class="relative flex items-center gap-4 py-4 pl-6 pr-5 transition-colors hover:bg-amber-50">
                                 <span class="absolute inset-y-0 left-0 w-0.75 bg-amber-400"></span>
 
-                                {{-- Date range + meta --}}
                                 <div class="min-w-0 flex-1">
-                                    <p class="font-semibold text-slate-700">{{ $rangeLabel }}</p>
+                                    <p class="font-semibold text-slate-700">{{ $week->formattedRange(includeYear: false) }}</p>
                                     <p class="mt-0.5 text-sm text-slate-400">
                                         {{ $totalWorkers }} trabajador{{ $totalWorkers !== 1 ? 'es' : '' }}
                                         @if ($totalWorkers > 0)
@@ -127,7 +97,6 @@
                                     </p>
                                 </div>
 
-                                {{-- Week total --}}
                                 <div class="shrink-0">
                                     @if ($weekTotal > 0)
                                         <span class="font-semibold text-slate-800">${{ number_format($weekTotal, 2) }}</span>
@@ -136,7 +105,6 @@
                                     @endif
                                 </div>
 
-                                {{-- Ver detalle --}}
                                 <div class="shrink-0">
                                     <a
                                         href="{{ route('payroll.weeks.show', $week) }}"
@@ -150,7 +118,6 @@
                                     </a>
                                 </div>
 
-                                {{-- Eliminar semana --}}
                                 <div class="shrink-0">
                                     <button
                                         type="button"

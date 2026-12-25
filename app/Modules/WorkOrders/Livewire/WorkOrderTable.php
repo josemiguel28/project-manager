@@ -2,21 +2,36 @@
 
 namespace App\Modules\WorkOrders\Livewire;
 
+use App\Modules\WorkOrders\Enums\WorkOrderStatus;
 use App\Modules\WorkOrders\Services\WorkOrderService;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 class WorkOrderTable extends Component
 {
+    use WithPagination;
+
     public string $search = '';
 
     public string $statusFilter = 'pending';
 
     public ?int $openStatusMenu = null;
 
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingStatusFilter(): void
+    {
+        $this->resetPage();
+    }
+
     #[Computed]
-    public function workOrders()
+    public function workOrders(): LengthAwarePaginator
     {
         return app(WorkOrderService::class)->getFiltered($this->search, $this->statusFilter);
     }
@@ -26,13 +41,15 @@ class WorkOrderTable extends Component
         $this->openStatusMenu = $this->openStatusMenu === $id ? null : $id;
     }
 
-    public function quickChangeStatus(int $id, string $status): void
+    public function quickChangeStatus(int $id, string $status, WorkOrderService $service): void
     {
-        if (! in_array($status, ['pending', 'in_progress', 'completed'], true)) {
+        $parsed = WorkOrderStatus::tryFrom($status);
+
+        if (! $parsed) {
             return;
         }
 
-        app(WorkOrderService::class)->quickChangeStatus($id, $status);
+        $service->quickChangeStatus($id, $parsed);
         $this->openStatusMenu = null;
         unset($this->workOrders);
         $this->dispatch('work-order-status-changed');
@@ -44,9 +61,9 @@ class WorkOrderTable extends Component
         $this->dispatch('open-edit-modal', id: $id);
     }
 
-    public function delete(int $id): void
+    public function delete(int $id, WorkOrderService $service): void
     {
-        app(WorkOrderService::class)->delete($id);
+        $service->delete($id);
         $this->openStatusMenu = null;
         unset($this->workOrders);
         $this->dispatch('work-order-deleted');
@@ -60,6 +77,6 @@ class WorkOrderTable extends Component
 
     public function render()
     {
-        return view('livewire.work-orders.table');
+        return view('work-orders::table');
     }
 }
