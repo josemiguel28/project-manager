@@ -4,16 +4,21 @@ namespace App\Modules\Payroll\Livewire;
 
 use App\Modules\Payroll\Models\Worker;
 use App\Modules\Payroll\Services\PayrollService;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
 class WorkerForm extends Component
 {
     public bool $showModal = false;
+
+    #[Locked]
     public ?int $editingId = null;
 
     public string $name = '';
+
     public string $base_weekly_pay = '';
+
     public bool $is_active = true;
 
     #[On('open-worker-create-modal')]

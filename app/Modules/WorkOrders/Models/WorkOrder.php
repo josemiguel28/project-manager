@@ -2,6 +2,7 @@
 
 namespace App\Modules\WorkOrders\Models;
 
+use Database\Factories\WorkOrderFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -33,6 +34,6 @@ class WorkOrder extends Model
 
     protected static function newFactory()
     {
-        return \Database\Factories\WorkOrderFactory::new();
+        return WorkOrderFactory::new();
     }
 }

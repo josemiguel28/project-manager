@@ -10,7 +10,9 @@ use Livewire\Component;
 class WorkOrderTable extends Component
 {
     public string $search = '';
+
     public string $statusFilter = 'pending';
+
     public ?int $openStatusMenu = null;
 
     #[Computed]
@@ -26,6 +28,10 @@ class WorkOrderTable extends Component
 
     public function quickChangeStatus(int $id, string $status): void
     {
+        if (! in_array($status, ['pending', 'in_progress', 'completed'], true)) {
+            return;
+        }
+
         app(WorkOrderService::class)->quickChangeStatus($id, $status);
         $this->openStatusMenu = null;
         unset($this->workOrders);

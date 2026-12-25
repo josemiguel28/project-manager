@@ -11,7 +11,9 @@ class WeekForm extends Component
     public bool $showModal = false;
 
     public string $start_date = '';
+
     public string $end_date = '';
+
     public string $notes = '';
 
     #[On('open-week-create-modal')]
