@@ -2,10 +2,13 @@
 
 namespace App\Modules\Projects\Livewire;
 
+use App\Modules\Clients\Livewire\Forms\ClientFormData;
+use App\Modules\Clients\Services\ClientService;
 use App\Modules\Projects\Livewire\Forms\ProjectFormData;
 use App\Modules\Projects\Services\ProjectService;
 use Flux\Flux;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -22,7 +25,11 @@ class ProjectIndex extends Component
 
     public bool $showModal = false;
 
+    public bool $showQuickClientModal = false;
+
     public ProjectFormData $form;
+
+    public ClientFormData $quickClientForm;
 
     public function updatingSearch(): void
     {
@@ -38,6 +45,12 @@ class ProjectIndex extends Component
     public function projects(): LengthAwarePaginator
     {
         return app(ProjectService::class)->getFiltered($this->search, $this->statusFilter);
+    }
+
+    #[Computed]
+    public function clientOptions(): Collection
+    {
+        return app(ClientService::class)->getActiveOptions();
     }
 
     /**
@@ -78,9 +91,33 @@ class ProjectIndex extends Component
         Flux::toast(variant: 'success', text: 'Proyecto archivado.');
     }
 
+    public function openQuickClientModal(): void
+    {
+        $this->quickClientForm->resetForCreate();
+        $this->resetErrorBag('quickClientForm.*');
+        $this->showQuickClientModal = true;
+    }
+
+    public function saveQuickClient(ClientService $clientService): void
+    {
+        $validated = $this->quickClientForm->validate(
+            $this->quickClientForm->rules(),
+            $this->quickClientForm->messages(),
+        );
+
+        $client = $clientService->save($validated);
+        $this->form->client_id = (string) $client->id;
+        $this->form->client_name = $client->name;
+        $this->showQuickClientModal = false;
+        $this->quickClientForm->resetForCreate();
+        unset($this->clientOptions);
+        Flux::toast(variant: 'success', text: 'Cliente registrado y seleccionado.');
+    }
+
     public function closeModal(): void
     {
         $this->showModal = false;
+        $this->showQuickClientModal = false;
         $this->form->reset();
         $this->resetValidation();
     }

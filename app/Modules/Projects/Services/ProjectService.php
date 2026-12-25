@@ -2,6 +2,7 @@
 
 namespace App\Modules\Projects\Services;
 
+use App\Modules\Clients\Models\Client;
 use App\Modules\Projects\Enums\ProjectExpenseCategory;
 use App\Modules\Projects\Enums\ProjectNoteType;
 use App\Modules\Projects\Enums\ProjectPaymentMethod;
@@ -22,6 +23,7 @@ class ProjectService
         $term = trim($search);
 
         return Project::query()
+            ->with('client:id,name,company')
             ->withSum('approvedExtras', 'amount')
             ->withSum('expenses', 'amount')
             ->withSum('payments', 'amount')
@@ -81,7 +83,7 @@ class ProjectService
 
     public function findOrFail(int $id): Project
     {
-        return Project::query()->findOrFail($id);
+        return Project::query()->with('client:id,name,company,is_active')->findOrFail($id);
     }
 
     /**
@@ -101,9 +103,18 @@ class ProjectService
             $completedAt = null;
         }
 
+        $clientId = ($data['client_id'] ?? '') !== '' ? (int) $data['client_id'] : null;
+        $clientName = trim((string) ($data['client_name'] ?? ''));
+
+        if ($clientId !== null) {
+            $client = Client::query()->withTrashed()->findOrFail($clientId);
+            $clientName = $client->name;
+        }
+
         $payload = [
+            'client_id' => $clientId,
             'name' => trim((string) $data['name']),
-            'client_name' => trim((string) $data['client_name']),
+            'client_name' => $clientName,
             'location' => ($data['location'] ?? '') !== '' ? trim((string) $data['location']) : null,
             'description' => ($data['description'] ?? '') !== '' ? trim((string) $data['description']) : null,
             'contract_amount' => ($data['contract_amount'] ?? '') !== '' ? $data['contract_amount'] : null,

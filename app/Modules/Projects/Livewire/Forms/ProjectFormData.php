@@ -9,6 +9,8 @@ use Livewire\Form;
 
 class ProjectFormData extends Form
 {
+    public string $client_id = '';
+
     public string $name = '';
 
     public string $client_name = '';
@@ -29,6 +31,7 @@ class ProjectFormData extends Form
 
     public function fillFromModel(Project $project): void
     {
+        $this->client_id = $project->client_id !== null ? (string) $project->client_id : '';
         $this->name = $project->name;
         $this->client_name = $project->client_name;
         $this->location = $project->location ?? '';
@@ -46,8 +49,9 @@ class ProjectFormData extends Form
     public function rules(): array
     {
         return [
+            'client_id' => ['nullable', 'integer', Rule::exists('clients', 'id')->whereNull('deleted_at')],
             'name' => ['required', 'string', 'max:150'],
-            'client_name' => ['required', 'string', 'max:120'],
+            'client_name' => ['required_without:client_id', 'nullable', 'string', 'max:120'],
             'location' => ['nullable', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:2000'],
             'contract_amount' => ['nullable', 'numeric', 'min:0'],
@@ -64,8 +68,9 @@ class ProjectFormData extends Form
     public function messages(): array
     {
         return [
+            'client_id.exists' => 'El cliente seleccionado no es válido.',
             'name.required' => 'El nombre del proyecto es obligatorio.',
-            'client_name.required' => 'El nombre del cliente es obligatorio.',
+            'client_name.required_without' => 'Selecciona un cliente o ingresa su nombre.',
             'contract_amount.numeric' => 'El monto del contrato debe ser un número.',
             'contract_amount.min' => 'El monto no puede ser negativo.',
             'estimated_budget.numeric' => 'El presupuesto estimado debe ser un número.',

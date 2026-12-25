@@ -18,6 +18,9 @@
                     <flux:sidebar.item icon="building-office-2" :href="route('projects.index')" :current="request()->routeIs('projects.*')" wire:navigate>
                         {{ __('Proyectos') }}
                     </flux:sidebar.item>
+                    <flux:sidebar.item icon="user-group" :href="route('clients.index')" :current="request()->routeIs('clients.*')" wire:navigate>
+                        {{ __('Clientes') }}
+                    </flux:sidebar.item>
                     <flux:sidebar.item icon="users" :href="route('payroll.workers')" :current="request()->routeIs('payroll.workers')" wire:navigate>
                         {{ __('Trabajadores') }}
                     </flux:sidebar.item>
