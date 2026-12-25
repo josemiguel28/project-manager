@@ -50,7 +50,7 @@
                             </td>
 
                             <td class="whitespace-nowrap px-3 py-4">
-                                <div class="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                                <div class="flex items-center gap-1 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100">
                                     <button
                                         wire:click="openEditModal({{ $worker->id }})"
                                         title="Editar"

@@ -3,6 +3,7 @@
 namespace App\Modules\Payroll\Livewire\Workers;
 
 use App\Modules\Payroll\Services\PayrollService;
+use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -25,6 +26,7 @@ class WorkerTable extends Component
     {
         $service->toggleWorkerActive($id);
         unset($this->workers);
+        Flux::toast(variant: 'success', text: 'Estado del trabajador actualizado.');
     }
 
     #[On('worker-saved')]

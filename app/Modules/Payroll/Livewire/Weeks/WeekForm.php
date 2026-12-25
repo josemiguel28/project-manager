@@ -4,6 +4,7 @@ namespace App\Modules\Payroll\Livewire\Weeks;
 
 use App\Modules\Payroll\Services\PayrollService;
 use Carbon\CarbonImmutable;
+use Flux\Flux;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -64,6 +65,7 @@ class WeekForm extends Component
         $this->showModal = false;
         $this->resetValidation();
         $this->dispatch('week-saved');
+        Flux::toast(variant: 'success', text: 'Semana creada.');
     }
 
     public function closeModal(): void

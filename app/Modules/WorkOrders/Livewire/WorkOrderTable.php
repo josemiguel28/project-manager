@@ -4,6 +4,7 @@ namespace App\Modules\WorkOrders\Livewire;
 
 use App\Modules\WorkOrders\Enums\WorkOrderStatus;
 use App\Modules\WorkOrders\Services\WorkOrderService;
+use Flux\Flux;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -17,8 +18,6 @@ class WorkOrderTable extends Component
     public string $search = '';
 
     public string $statusFilter = 'pending';
-
-    public ?int $openStatusMenu = null;
 
     public function updatingSearch(): void
     {
@@ -36,11 +35,6 @@ class WorkOrderTable extends Component
         return app(WorkOrderService::class)->getFiltered($this->search, $this->statusFilter);
     }
 
-    public function toggleStatusMenu(int $id): void
-    {
-        $this->openStatusMenu = $this->openStatusMenu === $id ? null : $id;
-    }
-
     public function quickChangeStatus(int $id, string $status, WorkOrderService $service): void
     {
         $parsed = WorkOrderStatus::tryFrom($status);
@@ -50,23 +44,22 @@ class WorkOrderTable extends Component
         }
 
         $service->quickChangeStatus($id, $parsed);
-        $this->openStatusMenu = null;
         unset($this->workOrders);
         $this->dispatch('work-order-status-changed');
+        Flux::toast(variant: 'success', text: 'Estado actualizado a '.$parsed->label().'.');
     }
 
     public function openEditModal(int $id): void
     {
-        $this->openStatusMenu = null;
         $this->dispatch('open-edit-modal', id: $id);
     }
 
     public function delete(int $id, WorkOrderService $service): void
     {
         $service->delete($id);
-        $this->openStatusMenu = null;
         unset($this->workOrders);
         $this->dispatch('work-order-deleted');
+        Flux::toast(variant: 'success', text: 'Job eliminado.');
     }
 
     #[On('work-order-saved')]
