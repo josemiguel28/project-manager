@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\Payroll\Livewire;
+namespace App\Modules\Payroll\Livewire\Workers;
 
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -15,6 +15,6 @@ class WorkerManager extends Component
 
     public function render()
     {
-        return view('livewire.workers.index');
+        return view('payroll::workers.index');
     }
 }

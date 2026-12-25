@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Modules\Payroll\Livewire;
+namespace App\Modules\Payroll\Livewire\Weeks;
 
 use App\Modules\Payroll\Services\PayrollService;
+use Carbon\CarbonImmutable;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -26,27 +27,35 @@ class WeekForm extends Component
         $this->showModal = true;
     }
 
-    public function save(): void
+    public function save(PayrollService $service): void
     {
         $this->validate([
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after:start_date',
-            'notes' => 'nullable|string|max:500',
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'notes' => ['nullable', 'string', 'max:500'],
         ], [
             'start_date.required' => 'La fecha de inicio es obligatoria.',
             'start_date.date' => 'La fecha de inicio no es válida.',
             'end_date.required' => 'La fecha de fin es obligatoria.',
             'end_date.date' => 'La fecha de fin no es válida.',
-            'end_date.after' => 'La fecha de fin debe ser posterior a la de inicio.',
+            'end_date.after_or_equal' => 'La fecha de fin no puede ser anterior a la de inicio.',
         ]);
 
-        if (app(PayrollService::class)->weekHasOverlap($this->start_date, $this->end_date)) {
+        $dayCount = CarbonImmutable::parse($this->start_date)->diffInDays(CarbonImmutable::parse($this->end_date)) + 1;
+
+        if ($dayCount > PayrollService::MAX_WEEK_DAYS) {
+            $this->addError('end_date', 'El rango no puede superar '.PayrollService::MAX_WEEK_DAYS.' días.');
+
+            return;
+        }
+
+        if ($service->weekHasOverlap($this->start_date, $this->end_date)) {
             $this->addError('start_date', 'Ya existe una semana con un rango de fechas solapado.');
 
             return;
         }
 
-        app(PayrollService::class)->createWeek([
+        $service->createWeek([
             'start_date' => $this->start_date,
             'end_date' => $this->end_date,
             'notes' => $this->notes,
@@ -65,6 +74,6 @@ class WeekForm extends Component
 
     public function render()
     {
-        return view('livewire.weeks.form');
+        return view('payroll::weeks.form');
     }
 }

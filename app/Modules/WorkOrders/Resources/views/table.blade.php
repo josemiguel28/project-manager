@@ -14,19 +14,21 @@
             />
         </div>
         <div class="flex gap-1.5">
-            @foreach ([
-                'all'         => 'Todos',
-                'pending'     => 'Pendientes',
-                'in_progress' => 'En Progreso',
-                'completed'   => 'Completados',
-            ] as $value => $label)
+            <button
+                wire:click="$set('statusFilter', 'all')"
+                class="rounded-md px-3 py-1.5 text-xs font-semibold transition-colors
+                    {{ $statusFilter === 'all'
+                        ? 'bg-slate-900 text-white'
+                        : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900' }}"
+            >Todos</button>
+            @foreach (\App\Modules\WorkOrders\Enums\WorkOrderStatus::cases() as $statusCase)
                 <button
-                    wire:click="$set('statusFilter', '{{ $value }}')"
+                    wire:click="$set('statusFilter', '{{ $statusCase->value }}')"
                     class="rounded-md px-3 py-1.5 text-xs font-semibold transition-colors
-                        {{ $statusFilter === $value
+                        {{ $statusFilter === $statusCase->value
                             ? 'bg-slate-900 text-white'
                             : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900' }}"
-                >{{ $label }}</button>
+                >{{ $statusCase->label() }}</button>
             @endforeach
         </div>
     </div>
@@ -56,16 +58,8 @@
                     @forelse ($this->workOrders as $wo)
                         @php
                             $isEven = $loop->index % 2 !== 0;
-                            $indicator = match($wo->status) {
-                                'completed'   => 'bg-emerald-400',
-                                'in_progress' => 'bg-amber-400',
-                                default       => 'bg-transparent',
-                            };
-                            $rowBg = match($wo->status) {
-                                'completed'   => 'bg-emerald-50 hover:bg-emerald-100/60',
-                                'in_progress' => 'bg-amber-50 hover:bg-amber-100/60',
-                                default       => ($isEven ? 'bg-slate-50' : 'bg-white') . ' hover:bg-amber-50',
-                            };
+                            $indicator = $wo->status->indicatorClasses();
+                            $rowBg = $wo->status->rowClasses($isEven);
                         @endphp
                         <tr wire:key="row-{{ $wo->id }}" class="group {{ $rowBg }} transition-colors">
 
@@ -144,18 +138,10 @@
                                 <div class="flex flex-col items-start gap-1.5" wire:key="status-cell-{{ $wo->id }}">
                                     <button
                                         wire:click="toggleStatusMenu({{ $wo->id }})"
-                                        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-all active:scale-95
-                                            {{ $wo->status === 'completed'   ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : '' }}
-                                            {{ $wo->status === 'in_progress' ? 'bg-amber-100 text-amber-700 hover:bg-amber-200' : '' }}
-                                            {{ $wo->status === 'pending'     ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : '' }}"
+                                        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-all active:scale-95 {{ $wo->status->badgeClasses() }}"
                                     >
-                                        @if ($wo->status === 'completed')
-                                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Completado
-                                        @elseif ($wo->status === 'in_progress')
-                                            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500"></span> En Progreso
-                                        @else
-                                            <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span> Pendiente
-                                        @endif
+                                        <span class="h-1.5 w-1.5 rounded-full {{ $wo->status->dotClasses() }}"></span>
+                                        {{ $wo->status->label() }}
                                         <svg class="h-3 w-3 transition-transform {{ $openStatusMenu === $wo->id ? 'rotate-180' : '' }}"
                                              fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
@@ -164,16 +150,12 @@
 
                                     @if ($openStatusMenu === $wo->id)
                                         <div class="flex flex-col gap-1" wire:key="status-opts-{{ $wo->id }}">
-                                            @foreach ([
-                                                'pending'     => ['Pendiente',  'bg-slate-100 text-slate-600 hover:bg-slate-200'],
-                                                'in_progress' => ['En Progreso', 'bg-amber-100 text-amber-700 hover:bg-amber-200'],
-                                                'completed'   => ['Completado',  'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'],
-                                            ] as $val => [$lbl, $cls])
-                                                @if ($val !== $wo->status)
+                                            @foreach (\App\Modules\WorkOrders\Enums\WorkOrderStatus::cases() as $opt)
+                                                @if ($opt !== $wo->status)
                                                     <button
-                                                        wire:click="quickChangeStatus({{ $wo->id }}, '{{ $val }}')"
-                                                        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors {{ $cls }}"
-                                                    >{{ $lbl }}</button>
+                                                        wire:click="quickChangeStatus({{ $wo->id }}, '{{ $opt->value }}')"
+                                                        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors {{ $opt->badgeClasses() }}"
+                                                    >{{ $opt->label() }}</button>
                                                 @endif
                                             @endforeach
                                         </div>
@@ -224,5 +206,11 @@
             </table>
         </div>
     </div>
+
+    @if ($this->workOrders->hasPages())
+        <div class="pt-1">
+            {{ $this->workOrders->links() }}
+        </div>
+    @endif
 
 </div>

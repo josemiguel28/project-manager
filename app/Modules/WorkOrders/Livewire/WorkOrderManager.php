@@ -15,6 +15,6 @@ class WorkOrderManager extends Component
 
     public function render()
     {
-        return view('livewire.work-orders.index');
+        return view('work-orders::index');
     }
 }

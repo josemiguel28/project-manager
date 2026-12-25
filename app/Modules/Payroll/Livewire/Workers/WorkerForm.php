@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Modules\Payroll\Livewire;
+namespace App\Modules\Payroll\Livewire\Workers;
 
-use App\Modules\Payroll\Models\Worker;
 use App\Modules\Payroll\Services\PayrollService;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -33,9 +32,9 @@ class WorkerForm extends Component
     }
 
     #[On('open-worker-edit-modal')]
-    public function openEdit(int $id): void
+    public function openEdit(int $id, PayrollService $service): void
     {
-        $worker = Worker::findOrFail($id);
+        $worker = $service->findWorkerOrFail($id);
         $this->editingId = $id;
         $this->name = $worker->name;
         $this->base_weekly_pay = $worker->base_weekly_pay !== null ? (string) $worker->base_weekly_pay : '';
@@ -44,18 +43,18 @@ class WorkerForm extends Component
         $this->showModal = true;
     }
 
-    public function save(): void
+    public function save(PayrollService $service): void
     {
         $this->validate([
-            'name' => 'required|string|max:100',
-            'base_weekly_pay' => 'nullable|numeric|min:0',
+            'name' => ['required', 'string', 'max:100'],
+            'base_weekly_pay' => ['nullable', 'numeric', 'min:0'],
         ], [
             'name.required' => 'El nombre es obligatorio.',
             'base_weekly_pay.numeric' => 'El sueldo debe ser un número.',
             'base_weekly_pay.min' => 'El sueldo no puede ser negativo.',
         ]);
 
-        app(PayrollService::class)->saveWorker([
+        $service->saveWorker([
             'name' => $this->name,
             'base_weekly_pay' => $this->base_weekly_pay,
             'is_active' => $this->is_active,
@@ -74,6 +73,6 @@ class WorkerForm extends Component
 
     public function render()
     {
-        return view('livewire.workers.form');
+        return view('payroll::workers.form');
     }
 }

@@ -9,28 +9,13 @@ use Livewire\Component;
 
 class WorkOrderStats extends Component
 {
+    /**
+     * @return array{total_billed_month: float, total_billed_year: float, completed_this_month: int, pending_count: int}
+     */
     #[Computed]
-    public function totalBilledMonth(): string
+    public function metrics(): array
     {
-        return app(WorkOrderService::class)->totalBilledMonth();
-    }
-
-    #[Computed]
-    public function totalBilledYear(): string
-    {
-        return app(WorkOrderService::class)->totalBilledYear();
-    }
-
-    #[Computed]
-    public function completedThisMonth(): int
-    {
-        return app(WorkOrderService::class)->completedThisMonth();
-    }
-
-    #[Computed]
-    public function pendingCount(): int
-    {
-        return app(WorkOrderService::class)->pendingCount();
+        return app(WorkOrderService::class)->stats();
     }
 
     #[On('work-order-saved')]
@@ -38,11 +23,11 @@ class WorkOrderStats extends Component
     #[On('work-order-status-changed')]
     public function refresh(): void
     {
-        unset($this->totalBilledMonth, $this->totalBilledYear, $this->completedThisMonth, $this->pendingCount);
+        unset($this->metrics);
     }
 
     public function render()
     {
-        return view('livewire.work-orders.stats');
+        return view('work-orders::stats');
     }
 }

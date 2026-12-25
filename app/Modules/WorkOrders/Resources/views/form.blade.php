@@ -25,33 +25,33 @@
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="mb-1 block text-xs font-medium text-slate-700">Store Number <span class="text-red-400">*</span></label>
-                                <input type="text" wire:model="store_number" placeholder="033"
-                                    class="w-full rounded-md border py-2 px-3 text-sm text-slate-800 placeholder-slate-300 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200 {{ $errors->has('store_number') ? 'border-red-300 bg-red-50' : 'border-slate-300' }}"/>
-                                @error('store_number') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                                <input type="text" wire:model="form.store_number" placeholder="033"
+                                    class="w-full rounded-md border py-2 px-3 text-sm text-slate-800 placeholder-slate-300 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200 {{ $errors->has('form.store_number') ? 'border-red-300 bg-red-50' : 'border-slate-300' }}"/>
+                                @error('form.store_number') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                             </div>
                             <div>
                                 <label class="mb-1 block text-xs font-medium text-slate-700">Sitio <span class="text-red-400">*</span></label>
-                                <input type="text" wire:model="site" placeholder="BLUFFTON"
-                                    class="w-full rounded-md border py-2 px-3 text-sm text-slate-800 placeholder-slate-300 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200 {{ $errors->has('site') ? 'border-red-300 bg-red-50' : 'border-slate-300' }}"/>
-                                @error('site') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                                <input type="text" wire:model="form.site" placeholder="BLUFFTON"
+                                    class="w-full rounded-md border py-2 px-3 text-sm text-slate-800 placeholder-slate-300 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200 {{ $errors->has('form.site') ? 'border-red-300 bg-red-50' : 'border-slate-300' }}"/>
+                                @error('form.site') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                             </div>
                             <div class="col-span-2">
                                 <label class="mb-1 block text-xs font-medium text-slate-700">Descripción del servicio <span class="text-red-400">*</span></label>
-                                <textarea wire:model="service_description" rows="2" placeholder="Descripción breve del trabajo…"
-                                    class="w-full rounded-md border py-2 px-3 text-sm text-slate-800 placeholder-slate-300 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200 {{ $errors->has('service_description') ? 'border-red-300 bg-red-50' : 'border-slate-300' }}"></textarea>
-                                @error('service_description') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                                <textarea wire:model="form.service_description" rows="2" placeholder="Descripción breve del trabajo…"
+                                    class="w-full rounded-md border py-2 px-3 text-sm text-slate-800 placeholder-slate-300 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200 {{ $errors->has('form.service_description') ? 'border-red-300 bg-red-50' : 'border-slate-300' }}"></textarea>
+                                @error('form.service_description') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                             </div>
                             <div>
                                 <label class="mb-1 block text-xs font-medium text-slate-700">Work Order ID <span class="text-red-400">*</span></label>
-                                <input type="text" wire:model="work_order_id" placeholder="WOT0141360"
-                                    class="w-full rounded-md border py-2 px-3 font-mono text-sm text-slate-800 placeholder-slate-300 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200 {{ $errors->has('work_order_id') ? 'border-red-300 bg-red-50' : 'border-slate-300' }}"/>
-                                @error('work_order_id') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                                <input type="text" wire:model="form.work_order_id" placeholder="WOT0141360"
+                                    class="w-full rounded-md border py-2 px-3 font-mono text-sm text-slate-800 placeholder-slate-300 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200 {{ $errors->has('form.work_order_id') ? 'border-red-300 bg-red-50' : 'border-slate-300' }}"/>
+                                @error('form.work_order_id') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                             </div>
                             <div>
                                 <label class="mb-1 block text-xs font-medium text-slate-700">Link Gmail</label>
-                                <input type="url" wire:model="gmail_link" placeholder="https://mail.google.com/…"
-                                    class="w-full rounded-md border py-2 px-3 text-sm text-slate-800 placeholder-slate-300 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200 {{ $errors->has('gmail_link') ? 'border-red-300 bg-red-50' : 'border-slate-300' }}"/>
-                                @error('gmail_link') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                                <input type="url" wire:model="form.gmail_link" placeholder="https://mail.google.com/…"
+                                    class="w-full rounded-md border py-2 px-3 text-sm text-slate-800 placeholder-slate-300 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200 {{ $errors->has('form.gmail_link') ? 'border-red-300 bg-red-50' : 'border-slate-300' }}"/>
+                                @error('form.gmail_link') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                             </div>
                         </div>
                     </fieldset>
@@ -63,29 +63,29 @@
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="mb-1 block text-xs font-medium text-slate-700">Asignado a</label>
-                                <input type="text" wire:model="assigned_name" placeholder="Nombre del técnico"
+                                <input type="text" wire:model="form.assigned_name" placeholder="Nombre del técnico"
                                     class="w-full rounded-md border border-slate-300 py-2 px-3 text-sm text-slate-800 placeholder-slate-300 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"/>
                             </div>
                             <div>
                                 <label class="mb-1 block text-xs font-medium text-slate-700">Estado <span class="text-red-400">*</span></label>
-                                <select wire:model="status"
+                                <select wire:model="form.status"
                                     class="w-full rounded-md border border-slate-300 py-2 px-3 text-sm text-slate-800 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200">
-                                    <option value="pending">Pendiente</option>
-                                    <option value="in_progress">En Progreso</option>
-                                    <option value="completed">Completado</option>
+                                    @foreach (\App\Modules\WorkOrders\Enums\WorkOrderStatus::cases() as $statusCase)
+                                        <option value="{{ $statusCase->value }}">{{ $statusCase->label() }}</option>
+                                    @endforeach
                                 </select>
                             </div>
                             <div>
                                 <label class="mb-1 block text-xs font-medium text-slate-700">Fecha de inicio</label>
-                                <input type="date" wire:model="date_started"
+                                <input type="date" wire:model="form.date_started"
                                     class="w-full rounded-md border border-slate-300 py-2 px-3 text-sm text-slate-800 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"/>
-                                @error('date_started') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                                @error('form.date_started') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                             </div>
                             <div>
                                 <label class="mb-1 block text-xs font-medium text-slate-700">Fecha de finalización</label>
-                                <input type="date" wire:model="day_done"
+                                <input type="date" wire:model="form.day_done"
                                     class="w-full rounded-md border border-slate-300 py-2 px-3 text-sm text-slate-800 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"/>
-                                @error('day_done') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                                @error('form.day_done') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                             </div>
                         </div>
                     </fieldset>
@@ -99,21 +99,21 @@
                                 <label class="mb-1 block text-xs font-medium text-slate-700">Monto</label>
                                 <div class="relative">
                                     <span class="absolute left-3 top-1/2 -translate-y-1/2 font-medium text-slate-400">$</span>
-                                    <input type="number" step="0.01" min="0" wire:model="amount" placeholder="0.00"
+                                    <input type="number" step="0.01" min="0" wire:model="form.amount" placeholder="0.00"
                                         class="w-full rounded-md border border-slate-300 py-2 pl-7 pr-3 text-sm text-slate-800 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"/>
                                 </div>
-                                @error('amount') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                                @error('form.amount') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                             </div>
                             <div>
                                 <label class="mb-1 block text-xs font-medium text-slate-700">Número de Invoice</label>
-                                <input type="text" wire:model="invoice_number" placeholder="INV-1042"
+                                <input type="text" wire:model="form.invoice_number" placeholder="INV-1042"
                                     class="w-full rounded-md border border-slate-300 py-2 px-3 text-sm text-slate-800 placeholder-slate-300 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"/>
                             </div>
                             <div class="col-span-2">
                                 <label class="mb-1 block text-xs font-medium text-slate-700">Link Invoice QuickBooks</label>
-                                <input type="url" wire:model="invoice_link" placeholder="https://app.qbo.intuit.com/…"
-                                    class="w-full rounded-md border py-2 px-3 text-sm text-slate-800 placeholder-slate-300 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200 {{ $errors->has('invoice_link') ? 'border-red-300 bg-red-50' : 'border-slate-300' }}"/>
-                                @error('invoice_link') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                                <input type="url" wire:model="form.invoice_link" placeholder="https://app.qbo.intuit.com/…"
+                                    class="w-full rounded-md border py-2 px-3 text-sm text-slate-800 placeholder-slate-300 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200 {{ $errors->has('form.invoice_link') ? 'border-red-300 bg-red-50' : 'border-slate-300' }}"/>
+                                @error('form.invoice_link') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                             </div>
                         </div>
                     </fieldset>
@@ -122,7 +122,7 @@
 
                     <fieldset>
                         <legend class="mb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-500">Notas del cliente</legend>
-                        <textarea wire:model="notes" rows="3" placeholder="Comentarios u observaciones adicionales…"
+                        <textarea wire:model="form.notes" rows="3" placeholder="Comentarios u observaciones adicionales…"
                             class="w-full rounded-md border border-slate-300 py-2 px-3 text-sm text-slate-800 placeholder-slate-300 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"></textarea>
                     </fieldset>
 

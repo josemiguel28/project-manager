@@ -63,7 +63,7 @@
                                     x-data="{ resize() { $el.style.height = 'auto'; $el.style.height = $el.scrollHeight + 'px'; } }"
                                     x-init="resize()"
                                     @input="resize()"
-                                    class="w-full resize-none rounded-md border py-1.5 px-2 text-sm text-slate-800 placeholder-slate-300 focus:border-amber-300 focus:outline-none focus:ring-1 focus:ring-amber-200 {{ !empty($assignments[$entryId][$dateKey] ?? '') ? 'border-amber-300 bg-white' : 'border-slate-200 bg-slate-50' }}"
+                                    class="w-full resize-none rounded-md border py-1.5 px-2 text-sm text-slate-800 placeholder-slate-300 focus:border-amber-300 focus:outline-none focus:ring-1 focus:ring-amber-200 {{ ! empty($assignments[$entryId][$dateKey] ?? '') ? 'border-amber-300 bg-white' : 'border-slate-200 bg-slate-50' }}"
                                 ></textarea>
                             </div>
                         @endforeach
@@ -101,47 +101,26 @@
 
                 <tbody class="divide-y divide-slate-100">
                     @php
-                        $grandTotal = 0;
-                        $totalBasePay = 0;
-                        $totalExtraAmount = 0;
-                        $paidCount = 0;
-                        $totalCount = count($entries);
-                        $categoryOptions = ['Materiales', 'Gasolina', 'Comida', 'Herramientas', 'Transporte', 'Otro'];
+                        $totals = $this->totals;
+                        $categoryOptions = \App\Modules\Payroll\Enums\ExpenseCategory::values();
+                        $statusCases = \App\Modules\Payroll\Enums\PaymentStatus::cases();
                     @endphp
 
                     @forelse ($entries as $entryId => $entry)
                         @php
-                            $basePay = $entry['base_pay'] !== '' ? (float)$entry['base_pay'] : null;
-                            $extraAmount = $entry['extra_amount'] !== '' ? (float)$entry['extra_amount'] : null;
+                            $basePay = $entry['base_pay'] !== '' ? (float) $entry['base_pay'] : null;
+                            $extraAmount = $entry['extra_amount'] !== '' ? (float) $entry['extra_amount'] : null;
                             $rowTotal = ($basePay !== null || $extraAmount !== null)
                                 ? ($basePay ?? 0) + ($extraAmount ?? 0)
                                 : null;
-
-                            if ($basePay !== null) $totalBasePay += $basePay;
-                            if ($extraAmount !== null) $totalExtraAmount += $extraAmount;
-                            if ($rowTotal !== null) $grandTotal += $rowTotal;
-                            if ($entry['payment_status'] === 'paid') $paidCount++;
-
                             $selectedCategories = $entry['extra_categories'] ?? [];
-
-                            $indicator = match($entry['payment_status']) {
-                                'paid'    => 'bg-emerald-400',
-                                'partial' => 'bg-amber-400',
-                                'refund'  => 'bg-rose-400',
-                                default   => 'bg-transparent',
-                            };
-                            $rowBg = match($entry['payment_status']) {
-                                'paid'    => 'bg-emerald-50',
-                                'partial' => 'bg-amber-50',
-                                'refund'  => 'bg-rose-50',
-                                default   => 'bg-white',
-                            };
+                            $statusEnum = \App\Modules\Payroll\Enums\PaymentStatus::from($entry['payment_status']);
                         @endphp
 
-                        <tr wire:key="entry-{{ $entryId }}" class="{{ $rowBg }} transition-colors">
+                        <tr wire:key="entry-{{ $entryId }}" class="{{ $statusEnum->rowClasses() }} transition-colors">
 
                             <td class="relative whitespace-nowrap py-3 pl-5 pr-3">
-                                <span class="absolute inset-y-0 left-0 w-0.75 {{ $indicator }}"></span>
+                                <span class="absolute inset-y-0 left-0 w-0.75 {{ $statusEnum->indicatorClasses() }}"></span>
                                 <span class="font-semibold text-slate-800">{{ $entry['worker_name'] }}</span>
                             </td>
 
@@ -180,7 +159,7 @@
                                             type="button"
                                             wire:click="toggleCategory({{ $entryId }}, '{{ $cat }}')"
                                             class="rounded-full border px-2 py-0.5 text-xs transition-colors
-                                                {{ in_array($cat, $selectedCategories)
+                                                {{ in_array($cat, $selectedCategories, true)
                                                     ? 'border-amber-400 bg-amber-500 font-semibold text-slate-900'
                                                     : 'border-slate-200 bg-slate-100 font-medium text-slate-600' }}"
                                         >{{ $cat }}</button>
@@ -205,18 +184,11 @@
                             <td class="whitespace-nowrap px-3 py-3">
                                 <select
                                     wire:model.live="entries.{{ $entryId }}.payment_status"
-                                    class="rounded-md border py-1.5 px-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-amber-200
-                                        {{ match($entry['payment_status']) {
-                                            'paid'    => 'border-emerald-200 bg-emerald-100 text-emerald-700 focus:border-emerald-400',
-                                            'partial' => 'border-amber-200 bg-amber-100 text-amber-700 focus:border-amber-400',
-                                            'refund'  => 'border-rose-200 bg-rose-100 text-rose-700 focus:border-rose-400',
-                                            default   => 'border-slate-200 bg-slate-100 text-slate-600 focus:border-slate-400',
-                                        } }}"
+                                    class="rounded-md border py-1.5 px-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-amber-200 {{ $statusEnum->selectClasses() }}"
                                 >
-                                    <option value="pending">Pendiente</option>
-                                    <option value="paid">Pagado</option>
-                                    <option value="partial">Parcial</option>
-                                    <option value="refund">Devolución</option>
+                                    @foreach ($statusCases as $statusCase)
+                                        <option value="{{ $statusCase->value }}">{{ $statusCase->label() }}</option>
+                                    @endforeach
                                 </select>
                             </td>
 
@@ -265,23 +237,23 @@
                     @endforelse
 
                     {{-- Fila de totales --}}
-                    @if ($totalCount > 0)
+                    @if ($totals['total_count'] > 0)
                         <tr class="border-t-2 border-slate-200 bg-slate-50">
                             <td class="whitespace-nowrap py-3 pl-5 pr-3 text-xs text-slate-400">
-                                {{ $paidCount }} de {{ $totalCount }} pagado{{ $paidCount !== 1 ? 's' : '' }}
+                                {{ $totals['paid_count'] }} de {{ $totals['total_count'] }} pagado{{ $totals['paid_count'] !== 1 ? 's' : '' }}
                             </td>
                             <td class="px-3 py-3">
                                 <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Sueldos</p>
-                                <p class="text-sm font-semibold text-slate-700">${{ number_format($totalBasePay, 2) }}</p>
+                                <p class="text-sm font-semibold text-slate-700">${{ number_format($totals['base_total'], 2) }}</p>
                             </td>
                             <td class="px-3 py-3">
                                 <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Gastos</p>
-                                <p class="text-sm font-semibold text-amber-600">${{ number_format($totalExtraAmount, 2) }}</p>
+                                <p class="text-sm font-semibold text-amber-600">${{ number_format($totals['extra_total'], 2) }}</p>
                             </td>
                             <td class="px-3 py-3"></td>
                             <td class="whitespace-nowrap px-3 py-3">
                                 <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Gran Total</p>
-                                <p class="text-base font-bold text-slate-900">${{ number_format($grandTotal, 2) }}</p>
+                                <p class="text-base font-bold text-slate-900">${{ number_format($totals['grand_total'], 2) }}</p>
                             </td>
                             <td colspan="4" class="px-3 py-3"></td>
                         </tr>
