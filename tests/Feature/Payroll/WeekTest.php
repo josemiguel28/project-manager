@@ -2,11 +2,15 @@
 
 use App\Models\User;
 use App\Modules\Payroll\Enums\PaymentStatus;
+use App\Modules\Payroll\Enums\PayrollEntryType;
+use App\Modules\Payroll\Livewire\Payables\PayablesIndex;
 use App\Modules\Payroll\Livewire\Weeks\WeekDetail;
 use App\Modules\Payroll\Livewire\Weeks\WeekForm;
+use App\Modules\Payroll\Livewire\Workers\WorkerDetail;
 use App\Modules\Payroll\Models\Worker;
 use App\Modules\Payroll\Models\WorkerWeekEntry;
 use App\Modules\Payroll\Models\WorkWeek;
+use App\Modules\Payroll\Services\PayrollService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,6 +27,7 @@ test('weeks list renders and creates entries for active workers only', function 
     Worker::factory()->inactive()->create();
 
     $this->get(route('payroll.weeks'))->assertOk();
+    $this->get(route('payroll.pending'))->assertOk();
 
     Livewire::test(WeekForm::class)
         ->dispatch('open-week-create-modal')
@@ -75,33 +80,139 @@ test('formats week ranges crossing month and year boundaries', function () {
     expect($crossYear->formattedRange())->toBe('29 de Diciembre 2025 - 4 de Enero 2026');
 });
 
-test('week detail updates entries, categories, day assignments, and sets paid_at automatically', function () {
+test('auto-sums multiple daily work and expense items and calculates balance automatically', function () {
     $week = WorkWeek::factory()->create([
-        'start_date' => '2026-12-01',
-        'end_date' => '2026-12-07',
+        'start_date' => '2026-12-18',
+        'end_date' => '2026-12-25',
     ]);
+    $worker = Worker::factory()->create(['base_weekly_pay' => null]);
     $entry = WorkerWeekEntry::factory()->create([
         'work_week_id' => $week->id,
-        'base_pay' => 800,
+        'worker_id' => $worker->id,
+        'base_pay' => null,
     ]);
 
     Livewire::test(WeekDetail::class, ['week' => $week])
-        ->set("entries.{$entry->id}.extra_amount", '150')
-        ->call('toggleCategory', $entry->id, 'Materiales')
-        ->call('toggleCategory', $entry->id, 'InvalidCat')
-        ->set("entries.{$entry->id}.extra_free_note", 'Tornillos')
-        ->set("entries.{$entry->id}.payment_status", 'paid')
-        ->set("assignments.{$entry->id}.2026_12_02", 'Bluffton store 033')
+        ->call('openAddItemModal', $entry->id, '2026-12-18')
+        ->set('itemType', PayrollEntryType::Work->value)
+        ->set('itemNotes', 'Bluffton pintura')
+        ->set('itemAmount', '180')
+        ->call('saveItem')
+        ->assertHasNoErrors()
+        ->call('openAddItemModal', $entry->id, '2026-12-18')
+        ->set('itemType', PayrollEntryType::Expense->value)
+        ->set('itemCategory', 'Materiales')
+        ->set('itemNotes', 'Home Depot')
+        ->set('itemAmount', '45')
+        ->set('itemReceiptPending', true)
+        ->call('saveItem')
+        ->assertHasNoErrors()
+        ->call('openAddItemModal', $entry->id, '2026-12-19')
+        ->set('itemType', PayrollEntryType::Work->value)
+        ->set('itemNotes', 'Okatie')
+        ->set('itemAmount', '175')
+        ->call('saveItem')
         ->assertHasNoErrors();
 
-    $entry->refresh();
-    expect((float) $entry->extra_amount)->toBe(150.0);
-    expect($entry->extra_categories)->toBe(['Materiales']);
-    expect($entry->extra_notes)->toBe('Tornillos');
-    expect($entry->payment_status)->toBe(PaymentStatus::Paid);
-    expect($entry->paid_at)->not->toBeNull();
-    expect($entry->dayAssignments)->toHaveCount(1);
-    expect($entry->dayAssignments->first()->assignment_notes)->toBe('Bluffton store 033');
+    $entry = $entry->fresh(['dayAssignments', 'payments']);
+    $summary = $entry->summary();
+
+    expect($entry->dayAssignments)->toHaveCount(3);
+    expect($summary['work_total'])->toBe(355.0);
+    expect($summary['expense_total'])->toBe(45.0);
+    expect($summary['total_due'])->toBe(400.0);
+    expect($summary['total_paid'])->toBe(0.0);
+    expect($summary['balance'])->toBe(400.0);
+    expect($summary['pending_receipts'])->toBe(1);
+    expect($summary['status'])->toBe(PaymentStatus::Pending);
+
+    // Abono parcial la semana siguiente
+    Livewire::test(WeekDetail::class, ['week' => $week])
+        ->call('openPaymentsModal', $entry->id)
+        ->set('payDate', '2026-12-28')
+        ->set('payAmount', '150')
+        ->set('payMethod', 'cash')
+        ->call('addPayment')
+        ->assertHasNoErrors();
+
+    $summary = $entry->fresh(['dayAssignments', 'payments'])->summary();
+    expect($summary['balance'])->toBe(250.0);
+    expect($summary['status'])->toBe(PaymentStatus::Partial);
+
+    // Verificar vista Por pagar
+    $payables = Livewire::test(PayablesIndex::class)->instance()->overview;
+    expect($payables['summary']['total_owed'])->toBe(250.0);
+    expect($payables['summary']['workers_owed'])->toBe(1);
+    expect($payables['summary']['pending_receipts'])->toBe(1);
+
+    // Liquidar desde Por pagar
+    Livewire::test(PayablesIndex::class)
+        ->call('openPayModal', $entry->id, $worker->name, $week->formattedRange(), 250.0)
+        ->set('payDate', '2026-12-29')
+        ->set('payAmount', '250')
+        ->call('submitPayment')
+        ->assertHasNoErrors();
+
+    $summary = $entry->fresh(['dayAssignments', 'payments'])->summary();
+    expect($summary['balance'])->toBe(0.0);
+    expect($summary['status'])->toBe(PaymentStatus::Paid);
+});
+
+test('marks overpayment as advance balance', function () {
+    $entry = WorkerWeekEntry::factory()->create(['base_pay' => 500]);
+
+    app(PayrollService::class)->addPayment($entry->id, [
+        'payment_date' => now()->toDateString(),
+        'amount' => 650,
+        'method' => 'cash',
+    ]);
+
+    $summary = $entry->fresh(['dayAssignments', 'payments'])->summary();
+    expect($summary['balance'])->toBe(-150.0);
+    expect($summary['status'])->toBe(PaymentStatus::Advance);
+});
+
+test('closed week blocks mutations until reopened', function () {
+    $week = WorkWeek::factory()->create([
+        'start_date' => '2026-12-01',
+        'end_date' => '2026-12-07',
+        'is_closed' => true,
+        'closed_at' => now()->toDateString(),
+    ]);
+    $entry = WorkerWeekEntry::factory()->create(['work_week_id' => $week->id, 'base_pay' => 500]);
+
+    expect(fn () => app(PayrollService::class)->addPayment($entry->id, [
+        'payment_date' => now()->toDateString(),
+        'amount' => 500,
+        'method' => 'cash',
+    ]))->toThrow(DomainException::class);
+
+    Livewire::test(WeekDetail::class, ['week' => $week])
+        ->assertSee('Reabrir semana')
+        ->call('reopenWeek');
+
+    expect($week->refresh()->is_closed)->toBeFalse();
+});
+
+test('worker statement shows accumulated balance across weeks', function () {
+    $worker = Worker::factory()->create();
+    $w1 = WorkWeek::factory()->create(['start_date' => '2026-12-01', 'end_date' => '2026-12-07']);
+    $w2 = WorkWeek::factory()->create(['start_date' => '2026-12-08', 'end_date' => '2026-12-14']);
+    $e1 = WorkerWeekEntry::factory()->create(['work_week_id' => $w1->id, 'worker_id' => $worker->id, 'base_pay' => 1000]);
+    WorkerWeekEntry::factory()->create(['work_week_id' => $w2->id, 'worker_id' => $worker->id, 'base_pay' => 800]);
+
+    app(PayrollService::class)->addPayment($e1->id, [
+        'payment_date' => '2026-12-10',
+        'amount' => 1000,
+        'method' => 'transfer',
+    ]);
+
+    $this->get(route('payroll.workers.show', $worker))->assertOk();
+
+    $statement = Livewire::test(WorkerDetail::class, ['worker' => $worker->id])->instance()->statement;
+    expect($statement['total_due'])->toBe(1800.0);
+    expect($statement['total_paid'])->toBe(1000.0);
+    expect($statement['balance'])->toBe(800.0);
 });
 
 test('week detail prevents manipulating entries from another week', function () {
@@ -109,8 +220,8 @@ test('week detail prevents manipulating entries from another week', function () 
     $weekB = WorkWeek::factory()->create(['start_date' => '2026-12-08', 'end_date' => '2026-12-14']);
     $entryB = WorkerWeekEntry::factory()->create(['work_week_id' => $weekB->id]);
 
-    expect(fn () => Livewire::test(WeekDetail::class, ['week' => $weekA])
-        ->call('removeWorker', $entryB->id))->toThrow(ModelNotFoundException::class);
+    expect(fn () => app(PayrollService::class)->removeEntry($weekA->id, $entryB->id))
+        ->toThrow(ModelNotFoundException::class);
 
     expect($entryB->fresh())->not->toBeNull();
 });
@@ -128,29 +239,6 @@ test('database enforces unique worker per week', function () {
         'work_week_id' => $week->id,
         'worker_id' => $worker->id,
     ]))->toThrow(QueryException::class);
-});
-
-test('week detail totals sum base and extra keeping refund logic unchanged', function () {
-    $week = WorkWeek::factory()->create(['start_date' => '2026-12-01', 'end_date' => '2026-12-07']);
-    WorkerWeekEntry::factory()->create([
-        'work_week_id' => $week->id,
-        'base_pay' => 1000,
-        'extra_amount' => 100,
-        'payment_status' => PaymentStatus::Paid,
-    ]);
-    WorkerWeekEntry::factory()->create([
-        'work_week_id' => $week->id,
-        'base_pay' => 500,
-        'extra_amount' => 50,
-        'payment_status' => PaymentStatus::Refund,
-    ]);
-
-    $totals = Livewire::test(WeekDetail::class, ['week' => $week])->instance()->totals;
-
-    expect($totals['base_total'])->toBe(1500.0);
-    expect($totals['extra_total'])->toBe(150.0);
-    expect($totals['grand_total'])->toBe(1650.0);
-    expect($totals['paid_count'])->toBe(1);
 });
 
 test('week detail can update notes and add a missing active worker', function () {
