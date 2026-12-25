@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Payroll\PayrollServiceProvider;
+use App\Modules\Projects\ProjectsServiceProvider;
 use App\Modules\WorkOrders\WorkOrdersServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\FortifyServiceProvider;
@@ -10,4 +11,5 @@ return [
     FortifyServiceProvider::class,
     WorkOrdersServiceProvider::class,
     PayrollServiceProvider::class,
+    ProjectsServiceProvider::class,
 ];
