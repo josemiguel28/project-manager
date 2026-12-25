@@ -4,6 +4,7 @@ namespace App\Modules\WorkOrders\Livewire;
 
 use App\Modules\WorkOrders\Livewire\Forms\WorkOrderFormData;
 use App\Modules\WorkOrders\Services\WorkOrderService;
+use Flux\Flux;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -42,12 +43,14 @@ class WorkOrderForm extends Component
             $this->form->validationMessages(),
         );
 
+        $isEdit = $this->editingId !== null;
         $service->save($validated, $this->editingId);
 
         $this->showModal = false;
         $this->form->reset();
         $this->resetValidation();
         $this->dispatch('work-order-saved');
+        Flux::toast(variant: 'success', text: $isEdit ? 'Job actualizado.' : 'Job creado.');
     }
 
     public function closeModal(): void

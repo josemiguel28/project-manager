@@ -135,36 +135,35 @@
                             </td>
 
                             <td class="whitespace-nowrap px-3 py-4">
-                                <div class="flex flex-col items-start gap-1.5" wire:key="status-cell-{{ $wo->id }}">
+                                <flux:dropdown position="bottom" align="start">
                                     <button
-                                        wire:click="toggleStatusMenu({{ $wo->id }})"
+                                        type="button"
                                         class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-all active:scale-95 {{ $wo->status->badgeClasses() }}"
                                     >
                                         <span class="h-1.5 w-1.5 rounded-full {{ $wo->status->dotClasses() }}"></span>
                                         {{ $wo->status->label() }}
-                                        <svg class="h-3 w-3 transition-transform {{ $openStatusMenu === $wo->id ? 'rotate-180' : '' }}"
-                                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
                                         </svg>
                                     </button>
 
-                                    @if ($openStatusMenu === $wo->id)
-                                        <div class="flex flex-col gap-1" wire:key="status-opts-{{ $wo->id }}">
-                                            @foreach (\App\Modules\WorkOrders\Enums\WorkOrderStatus::cases() as $opt)
-                                                @if ($opt !== $wo->status)
-                                                    <button
-                                                        wire:click="quickChangeStatus({{ $wo->id }}, '{{ $opt->value }}')"
-                                                        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors {{ $opt->badgeClasses() }}"
-                                                    >{{ $opt->label() }}</button>
-                                                @endif
-                                            @endforeach
-                                        </div>
-                                    @endif
-                                </div>
+                                    <flux:menu>
+                                        @foreach (\App\Modules\WorkOrders\Enums\WorkOrderStatus::cases() as $opt)
+                                            @if ($opt !== $wo->status)
+                                                <flux:menu.item wire:click="quickChangeStatus({{ $wo->id }}, '{{ $opt->value }}')">
+                                                    <span class="inline-flex items-center gap-2">
+                                                        <span class="h-2 w-2 rounded-full {{ $opt->dotClasses() }}"></span>
+                                                        {{ $opt->label() }}
+                                                    </span>
+                                                </flux:menu.item>
+                                            @endif
+                                        @endforeach
+                                    </flux:menu>
+                                </flux:dropdown>
                             </td>
 
                             <td class="whitespace-nowrap px-3 py-4">
-                                <div class="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                                <div class="flex items-center gap-1 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100">
                                     <button
                                         wire:click="openEditModal({{ $wo->id }})"
                                         title="Editar"

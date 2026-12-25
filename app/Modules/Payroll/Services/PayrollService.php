@@ -173,6 +173,55 @@ class PayrollService
         WorkWeek::query()->findOrFail($id)->delete();
     }
 
+    public function updateWeekNotes(int $weekId, ?string $notes): WorkWeek
+    {
+        $week = WorkWeek::query()->findOrFail($weekId);
+        $trimmed = trim((string) $notes);
+        $week->update(['notes' => $trimmed !== '' ? $trimmed : null]);
+
+        return $week;
+    }
+
+    public function getAvailableWorkersForWeek(int $weekId): Collection
+    {
+        $existingWorkerIds = WorkerWeekEntry::query()
+            ->where('work_week_id', $weekId)
+            ->pluck('worker_id');
+
+        return Worker::query()
+            ->where('is_active', true)
+            ->whereNotIn('id', $existingWorkerIds)
+            ->orderBy('name')
+            ->get();
+    }
+
+    public function addWorkerToWeek(int $weekId, int $workerId): WorkerWeekEntry
+    {
+        WorkWeek::query()->findOrFail($weekId);
+        $worker = Worker::query()->findOrFail($workerId);
+
+        $existing = WorkerWeekEntry::query()
+            ->where('work_week_id', $weekId)
+            ->where('worker_id', $workerId)
+            ->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        return WorkerWeekEntry::query()->create([
+            'work_week_id' => $weekId,
+            'worker_id' => $worker->id,
+            'base_pay' => $worker->base_weekly_pay,
+            'extra_amount' => null,
+            'extra_categories' => null,
+            'extra_notes' => null,
+            'payment_status' => PaymentStatus::Pending,
+            'payment_notes' => null,
+            'paid_at' => null,
+        ])->load(['worker', 'dayAssignments']);
+    }
+
     public function removeEntry(int $weekId, int $entryId): void
     {
         $this->findEntryInWeekOrFail($weekId, $entryId)->delete();

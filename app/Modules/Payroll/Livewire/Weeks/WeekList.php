@@ -4,6 +4,7 @@ namespace App\Modules\Payroll\Livewire\Weeks;
 
 use App\Modules\Payroll\Models\WorkWeek;
 use App\Modules\Payroll\Services\PayrollService;
+use Flux\Flux;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -29,6 +30,7 @@ class WeekList extends Component
     {
         $service->deleteWeek($id);
         unset($this->groupedWeeks);
+        Flux::toast(variant: 'success', text: 'Semana eliminada.');
     }
 
     public function render()

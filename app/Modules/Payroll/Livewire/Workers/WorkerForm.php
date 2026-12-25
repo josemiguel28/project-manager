@@ -3,6 +3,7 @@
 namespace App\Modules\Payroll\Livewire\Workers;
 
 use App\Modules\Payroll\Services\PayrollService;
+use Flux\Flux;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -54,6 +55,7 @@ class WorkerForm extends Component
             'base_weekly_pay.min' => 'El sueldo no puede ser negativo.',
         ]);
 
+        $isEdit = $this->editingId !== null;
         $service->saveWorker([
             'name' => $this->name,
             'base_weekly_pay' => $this->base_weekly_pay,
@@ -63,6 +65,7 @@ class WorkerForm extends Component
         $this->showModal = false;
         $this->resetValidation();
         $this->dispatch('worker-saved');
+        Flux::toast(variant: 'success', text: $isEdit ? 'Trabajador actualizado.' : 'Trabajador creado.');
     }
 
     public function closeModal(): void

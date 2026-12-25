@@ -7,6 +7,8 @@ use App\Modules\Payroll\Enums\PaymentStatus;
 use App\Modules\Payroll\Models\WorkWeek;
 use App\Modules\Payroll\Services\PayrollService;
 use Carbon\CarbonImmutable;
+use Flux\Flux;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -20,6 +22,10 @@ class WeekDetail extends Component
     #[Locked]
     public int $weekId;
 
+    public string $weekNotes = '';
+
+    public string $selectedWorkerToAdd = '';
+
     /** @var array<int, array<string, mixed>> */
     public array $entries = [];
 
@@ -29,6 +35,7 @@ class WeekDetail extends Component
     public function mount(WorkWeek $week, PayrollService $service): void
     {
         $this->weekId = $week->id;
+        $this->weekNotes = $week->notes ?? '';
         $this->loadEntries($service);
     }
 
@@ -75,6 +82,12 @@ class WeekDetail extends Component
         return $this->week->days();
     }
 
+    #[Computed]
+    public function availableWorkers(): Collection
+    {
+        return app(PayrollService::class)->getAvailableWorkersForWeek($this->weekId);
+    }
+
     /**
      * @return array{base_total: float, extra_total: float, grand_total: float, paid_count: int, total_count: int}
      */
@@ -82,6 +95,46 @@ class WeekDetail extends Component
     public function totals(): array
     {
         return app(PayrollService::class)->calculateTotals($this->entries);
+    }
+
+    public function updateWeekNotes(PayrollService $service): void
+    {
+        $this->validate([
+            'weekNotes' => ['nullable', 'string', 'max:500'],
+        ], [
+            'weekNotes.max' => 'Las notas no pueden superar los 500 caracteres.',
+        ]);
+
+        $service->updateWeekNotes($this->weekId, $this->weekNotes);
+        unset($this->week);
+        $this->dispatch('week-entry-saved');
+        Flux::toast(variant: 'success', text: 'Notas de la semana actualizadas.');
+    }
+
+    public function addWorker(PayrollService $service): void
+    {
+        if ($this->selectedWorkerToAdd === '') {
+            return;
+        }
+
+        $entry = $service->addWorkerToWeek($this->weekId, (int) $this->selectedWorkerToAdd);
+        $dates = array_map(fn (CarbonImmutable $day) => $day->format('Y_m_d'), $this->weekDays);
+
+        $this->entries[$entry->id] = [
+            'worker_name' => $entry->worker->name,
+            'base_pay' => $entry->base_pay !== null ? (string) $entry->base_pay : '',
+            'extra_amount' => $entry->extra_amount !== null ? (string) $entry->extra_amount : '',
+            'extra_categories' => $entry->extra_categories ?? [],
+            'extra_free_note' => $entry->extra_notes ?? '',
+            'payment_status' => $entry->payment_status->value,
+            'payment_notes' => $entry->payment_notes ?? '',
+            'paid_at' => $entry->paid_at?->format('Y-m-d') ?? '',
+        ];
+
+        $this->assignments[$entry->id] = array_fill_keys($dates, '');
+        $this->selectedWorkerToAdd = '';
+        unset($this->availableWorkers, $this->totals);
+        Flux::toast(variant: 'success', text: 'Trabajador agregado a la semana.');
     }
 
     public function updated(string $name, mixed $_value): void
@@ -113,13 +166,15 @@ class WeekDetail extends Component
     public function deleteWeek(PayrollService $service): void
     {
         $service->deleteWeek($this->weekId);
+        Flux::toast(variant: 'success', text: 'Semana eliminada.');
         $this->redirect(route('payroll.weeks'), navigate: true);
     }
 
     public function removeWorker(int $entryId, PayrollService $service): void
     {
         $service->removeEntry($this->weekId, $entryId);
-        unset($this->entries[$entryId], $this->assignments[$entryId], $this->totals);
+        unset($this->entries[$entryId], $this->assignments[$entryId], $this->totals, $this->availableWorkers);
+        Flux::toast(variant: 'success', text: 'Trabajador quitado de la semana.');
     }
 
     public function toggleCategory(int $entryId, string $category, PayrollService $service): void
@@ -174,7 +229,9 @@ class WeekDetail extends Component
         ]);
 
         $this->entries[$id]['paid_at'] = $saved->paid_at?->format('Y-m-d') ?? '';
+        $this->resetErrorBag("entries.{$id}");
         unset($this->totals);
+        $this->dispatch('week-entry-saved');
     }
 
     protected function saveDayAssignment(int $entryId, string $workDate, PayrollService $service): void
@@ -208,7 +265,9 @@ class WeekDetail extends Component
             return;
         }
 
+        $this->resetErrorBag("assignments.{$entryId}.{$dateKey}");
         $service->saveAssignment($this->weekId, $entryId, $workDate, $notes);
+        $this->dispatch('week-entry-saved');
     }
 
     public function render()

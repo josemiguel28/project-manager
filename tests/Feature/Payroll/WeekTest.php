@@ -152,3 +152,30 @@ test('week detail totals sum base and extra keeping refund logic unchanged', fun
     expect($totals['grand_total'])->toBe(1650.0);
     expect($totals['paid_count'])->toBe(1);
 });
+
+test('week detail can update notes and add a missing active worker', function () {
+    $week = WorkWeek::factory()->create([
+        'start_date' => '2026-12-01',
+        'end_date' => '2026-12-07',
+        'notes' => null,
+    ]);
+    $existing = Worker::factory()->create(['name' => 'Uno']);
+    $missing = Worker::factory()->create(['name' => 'Dos', 'base_weekly_pay' => 900]);
+
+    WorkerWeekEntry::factory()->create([
+        'work_week_id' => $week->id,
+        'worker_id' => $existing->id,
+    ]);
+
+    Livewire::test(WeekDetail::class, ['week' => $week])
+        ->set('weekNotes', 'Semana actualizada')
+        ->call('updateWeekNotes')
+        ->assertHasNoErrors()
+        ->set('selectedWorkerToAdd', (string) $missing->id)
+        ->call('addWorker')
+        ->assertHasNoErrors();
+
+    expect($week->refresh()->notes)->toBe('Semana actualizada');
+    expect($week->entries)->toHaveCount(2);
+    expect($week->entries->pluck('worker_id'))->toContain($missing->id);
+});

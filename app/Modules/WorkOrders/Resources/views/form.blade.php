@@ -1,16 +1,12 @@
 <div>
-    @if ($showModal)
-        <div
-            class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 px-4 py-8 backdrop-blur-sm"
-            wire:click.self="closeModal"
-        >
-            <div class="w-full max-w-2xl overflow-hidden rounded-xl bg-white shadow-2xl">
+    <flux:modal wire:model="showModal" class="w-full max-w-2xl overflow-hidden !p-0" @close="closeModal">
+            <div class="w-full overflow-hidden bg-white">
 
                 <div class="flex items-center justify-between bg-slate-900 px-6 py-4">
                     <h2 class="text-base font-bold text-white">
                         {{ $editingId ? 'Editar Job' : 'Nuevo Job' }}
                     </h2>
-                    <button wire:click="closeModal"
+                    <button type="button" wire:click="closeModal"
                         class="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-700 hover:text-white">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -147,6 +143,5 @@
                 </div>
 
             </div>
-        </div>
-    @endif
+    </flux:modal>
 </div>

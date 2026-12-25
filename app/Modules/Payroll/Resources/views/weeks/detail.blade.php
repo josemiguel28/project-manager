@@ -1,7 +1,7 @@
 <div class="space-y-5">
 
     {{-- Header --}}
-    <div class="flex items-center gap-4">
+    <div class="flex flex-wrap items-start gap-4">
         <a
             href="{{ route('payroll.weeks') }}"
             wire:navigate
@@ -12,11 +12,35 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
             </svg>
         </a>
-        <div class="flex-1">
-            <flux:heading size="xl">Semana del {{ $this->week->formattedRange() }}</flux:heading>
-            @if ($this->week->notes)
-                <p class="mt-0.5 text-sm text-slate-500">{{ $this->week->notes }}</p>
-            @endif
+        <div class="min-w-0 flex-1 space-y-2">
+            <div class="flex flex-wrap items-center gap-3">
+                <flux:heading size="xl">Semana del {{ $this->week->formattedRange() }}</flux:heading>
+                <span
+                    x-data="{ saved: false, timeout: null }"
+                    x-on:week-entry-saved.window="saved = true; clearTimeout(timeout); timeout = setTimeout(() => saved = false, 1800)"
+                    class="inline-flex items-center gap-1.5 text-xs font-medium"
+                >
+                    <span wire:loading class="text-amber-600">Guardando…</span>
+                    <span x-show="saved" x-cloak wire:loading.remove class="text-emerald-600">Guardado</span>
+                </span>
+            </div>
+            <form wire:submit="updateWeekNotes" class="flex max-w-xl items-center gap-2">
+                <input
+                    type="text"
+                    wire:model="weekNotes"
+                    placeholder="Notas de la semana (opcional)…"
+                    class="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-sm text-slate-700 placeholder-slate-300 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-200"
+                />
+                <button
+                    type="submit"
+                    class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+                >
+                    Guardar nota
+                </button>
+            </form>
+            @error('weekNotes')
+                <p class="text-xs text-rose-500">{{ $message }}</p>
+            @enderror
         </div>
         <button
             type="button"
@@ -30,6 +54,28 @@
             Eliminar semana
         </button>
     </div>
+
+    @if ($this->availableWorkers->isNotEmpty())
+        <div class="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white px-4 py-2.5">
+            <span class="text-xs font-medium text-slate-500">Agregar trabajador faltante:</span>
+            <select
+                wire:model="selectedWorkerToAdd"
+                class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-800 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-200"
+            >
+                <option value="">Seleccionar trabajador…</option>
+                @foreach ($this->availableWorkers as $worker)
+                    <option value="{{ $worker->id }}">{{ $worker->name }}</option>
+                @endforeach
+            </select>
+            <button
+                type="button"
+                wire:click="addWorker"
+                class="rounded-md bg-amber-500 px-3 py-1 text-xs font-bold text-slate-900 transition-colors hover:bg-amber-600"
+            >
+                Agregar
+            </button>
+        </div>
+    @endif
 
     {{-- Divider: Asignaciones del día --}}
     <div class="flex items-center py-1">
@@ -65,6 +111,9 @@
                                     @input="resize()"
                                     class="w-full resize-none rounded-md border py-1.5 px-2 text-sm text-slate-800 placeholder-slate-300 focus:border-amber-300 focus:outline-none focus:ring-1 focus:ring-amber-200 {{ ! empty($assignments[$entryId][$dateKey] ?? '') ? 'border-amber-300 bg-white' : 'border-slate-200 bg-slate-50' }}"
                                 ></textarea>
+                                @error("assignments.{$entryId}.{$dateKey}")
+                                    <p class="mt-1 text-[11px] text-rose-500">{{ $message }}</p>
+                                @enderror
                             </div>
                         @endforeach
                     </div>
@@ -122,6 +171,9 @@
                             <td class="relative whitespace-nowrap py-3 pl-5 pr-3">
                                 <span class="absolute inset-y-0 left-0 w-0.75 {{ $statusEnum->indicatorClasses() }}"></span>
                                 <span class="font-semibold text-slate-800">{{ $entry['worker_name'] }}</span>
+                                @error("entries.{$entryId}")
+                                    <p class="mt-1 text-[11px] font-normal text-rose-500">{{ $message }}</p>
+                                @enderror
                             </td>
 
                             <td class="whitespace-nowrap px-3 py-3">
