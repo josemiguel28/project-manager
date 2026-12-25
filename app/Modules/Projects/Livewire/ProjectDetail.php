@@ -2,6 +2,8 @@
 
 namespace App\Modules\Projects\Livewire;
 
+use App\Modules\Clients\Livewire\Forms\ClientFormData;
+use App\Modules\Clients\Services\ClientService;
 use App\Modules\Projects\Enums\ProjectStatus;
 use App\Modules\Projects\Livewire\Forms\ProjectExpenseFormData;
 use App\Modules\Projects\Livewire\Forms\ProjectExtraFormData;
@@ -36,6 +38,8 @@ class ProjectDetail extends Component
 
     public bool $showProjectModal = false;
 
+    public bool $showQuickClientModal = false;
+
     public bool $showExpenseModal = false;
 
     #[Locked]
@@ -60,6 +64,8 @@ class ProjectDetail extends Component
 
     public ProjectFormData $projectForm;
 
+    public ClientFormData $quickClientForm;
+
     public ProjectExpenseFormData $expenseForm;
 
     public ProjectPaymentFormData $paymentForm;
@@ -77,6 +83,12 @@ class ProjectDetail extends Component
     public function project(): Project
     {
         return app(ProjectService::class)->findOrFail($this->projectId);
+    }
+
+    #[Computed]
+    public function clientOptions(): Collection
+    {
+        return app(ClientService::class)->getActiveOptions($this->project->client_id);
     }
 
     /**
@@ -149,6 +161,29 @@ class ProjectDetail extends Component
         $this->showProjectModal = false;
         unset($this->project, $this->summary);
         Flux::toast(variant: 'success', text: 'Proyecto actualizado.');
+    }
+
+    public function openQuickClientModal(): void
+    {
+        $this->quickClientForm->resetForCreate();
+        $this->resetErrorBag('quickClientForm.*');
+        $this->showQuickClientModal = true;
+    }
+
+    public function saveQuickClient(ClientService $clientService): void
+    {
+        $validated = $this->quickClientForm->validate(
+            $this->quickClientForm->rules(),
+            $this->quickClientForm->messages(),
+        );
+
+        $client = $clientService->save($validated);
+        $this->projectForm->client_id = (string) $client->id;
+        $this->projectForm->client_name = $client->name;
+        $this->showQuickClientModal = false;
+        $this->quickClientForm->resetForCreate();
+        unset($this->clientOptions);
+        Flux::toast(variant: 'success', text: 'Cliente registrado y seleccionado.');
     }
 
     public function changeStatus(string $status, ProjectService $service): void

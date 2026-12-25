@@ -2,15 +2,18 @@
 
 namespace App\Modules\Projects\Models;
 
+use App\Modules\Clients\Models\Client;
 use App\Modules\Projects\Enums\ProjectStatus;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
+    'client_id',
     'name',
     'client_name',
     'location',
@@ -37,6 +40,11 @@ class Project extends Model
             'estimated_end_at' => 'date',
             'completed_at' => 'date',
         ];
+    }
+
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class)->withTrashed();
     }
 
     public function extras(): HasMany

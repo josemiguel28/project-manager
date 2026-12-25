@@ -33,7 +33,13 @@
                 </span>
             </div>
             <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
-                <span class="font-medium text-slate-700">{{ $project->client_name }}</span>
+                @if ($project->client)
+                    <a href="{{ route('clients.show', $project->client) }}" wire:navigate class="font-medium text-slate-700 hover:text-amber-600 hover:underline">
+                        {{ $project->client->name }}
+                    </a>
+                @else
+                    <span class="font-medium text-slate-700">{{ $project->client_name }}</span>
+                @endif
                 @if ($project->location)
                     <span>{{ $project->location }}</span>
                 @endif
@@ -575,8 +581,24 @@
                         @error('projectForm.name') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-700">Cliente <span class="text-red-400">*</span></label>
-                        <input type="text" wire:model="projectForm.client_name" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"/>
+                        <div class="mb-1 flex items-center justify-between gap-2">
+                            <label class="block text-xs font-medium text-slate-700">Cliente <span class="text-red-400">*</span></label>
+                            <button type="button" wire:click="openQuickClientModal" class="text-[11px] font-semibold text-amber-600 hover:underline">
+                                + Nuevo cliente
+                            </button>
+                        </div>
+                        <select wire:model="projectForm.client_id" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200">
+                            <option value="">Seleccionar cliente…</option>
+                            @foreach ($this->clientOptions as $clientOption)
+                                <option value="{{ $clientOption->id }}">
+                                    {{ $clientOption->name }}{{ $clientOption->company ? ' — '.$clientOption->company : '' }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @if ($project->client_id === null && $project->client_name !== '')
+                            <p class="mt-1 text-[11px] text-amber-700">Actual sin vincular: <strong>{{ $project->client_name }}</strong></p>
+                        @endif
+                        @error('projectForm.client_id') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                         @error('projectForm.client_name') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                     </div>
                     <div>
@@ -814,6 +836,52 @@
                 <div class="flex justify-end gap-2 border-t border-slate-100 px-6 py-4">
                     <button type="button" wire:click="$set('showNoteModal', false)" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancelar</button>
                     <button type="submit" class="rounded-md bg-amber-500 px-4 py-2 text-sm font-bold text-slate-900 hover:bg-amber-600">Guardar nota</button>
+                </div>
+            </form>
+        </div>
+    </flux:modal>
+
+    {{-- MODAL: Nuevo Cliente Rápido --}}
+    <flux:modal wire:model="showQuickClientModal" class="w-full max-w-md overflow-hidden !p-0">
+        <div class="bg-white">
+            <div class="flex items-center justify-between bg-slate-900 px-6 py-4">
+                <h2 class="text-base font-bold text-white">Nuevo Cliente Rápido</h2>
+                <button type="button" wire:click="$set('showQuickClientModal', false)" class="rounded-md p-1.5 text-slate-400 hover:bg-slate-700 hover:text-white">✕</button>
+            </div>
+            <form wire:submit="saveQuickClient">
+                <div class="space-y-3 px-6 py-5">
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-slate-700">Nombre <span class="text-red-400">*</span></label>
+                        <input type="text" wire:model="quickClientForm.name" placeholder="Nombre del cliente" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"/>
+                        @error('quickClientForm.name') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-slate-700">Empresa</label>
+                        <input type="text" wire:model="quickClientForm.company" placeholder="Opcional" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-amber-500 focus:outline-none"/>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="mb-1 block text-xs font-medium text-slate-700">Correo</label>
+                            <input type="email" wire:model="quickClientForm.email" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-amber-500 focus:outline-none"/>
+                            @error('quickClientForm.email') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-medium text-slate-700">Teléfono</label>
+                            <input type="text" wire:model="quickClientForm.phone" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-amber-500 focus:outline-none"/>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-slate-700">Dirección</label>
+                        <input type="text" wire:model="quickClientForm.address" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-amber-500 focus:outline-none"/>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-slate-700">Notas</label>
+                        <textarea wire:model="quickClientForm.notes" rows="2" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-amber-500 focus:outline-none"></textarea>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 border-t border-slate-100 px-6 py-4">
+                    <button type="button" wire:click="$set('showQuickClientModal', false)" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancelar</button>
+                    <button type="submit" class="rounded-md bg-amber-500 px-4 py-2 text-sm font-bold text-slate-900 hover:bg-amber-600">Guardar y usar</button>
                 </div>
             </form>
         </div>

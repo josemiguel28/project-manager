@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Clients\ClientsServiceProvider;
 use App\Modules\Payroll\PayrollServiceProvider;
 use App\Modules\Projects\ProjectsServiceProvider;
 use App\Modules\WorkOrders\WorkOrdersServiceProvider;
@@ -12,4 +13,5 @@ return [
     WorkOrdersServiceProvider::class,
     PayrollServiceProvider::class,
     ProjectsServiceProvider::class,
+    ClientsServiceProvider::class,
 ];
