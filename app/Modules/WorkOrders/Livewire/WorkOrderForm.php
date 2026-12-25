@@ -4,26 +4,42 @@ namespace App\Modules\WorkOrders\Livewire;
 
 use App\Modules\WorkOrders\Models\WorkOrder;
 use App\Modules\WorkOrders\Services\WorkOrderService;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
 class WorkOrderForm extends Component
 {
     public bool $showModal = false;
+
+    #[Locked]
     public ?int $editingId = null;
 
     public string $store_number = '';
+
     public string $site = '';
+
     public string $service_description = '';
+
     public string $work_order_id = '';
+
     public string $gmail_link = '';
+
     public string $date_started = '';
+
     public string $day_done = '';
+
     public string $assigned_name = '';
+
     public string $amount = '';
+
     public string $invoice_number = '';
+
     public string $invoice_link = '';
+
     public string $notes = '';
+
     public string $status = 'pending';
 
     #[On('open-create-modal')]
@@ -64,7 +80,7 @@ class WorkOrderForm extends Component
             'work_order_id' => 'required|string|max:50|unique:work_orders,work_order_id'.($this->editingId ? ','.$this->editingId : ''),
             'gmail_link' => 'nullable|url|starts_with:https://',
             'date_started' => 'nullable|date',
-            'day_done' => 'nullable|date',
+            'day_done' => ['nullable', 'date', Rule::when($this->date_started !== '', ['after_or_equal:date_started'])],
             'assigned_name' => 'nullable|string|max:100',
             'amount' => 'nullable|numeric|min:0',
             'invoice_number' => 'nullable|string|max:50',
@@ -85,6 +101,7 @@ class WorkOrderForm extends Component
             'amount.min' => 'El monto no puede ser negativo.',
             'date_started.date' => 'La fecha de inicio no es válida.',
             'day_done.date' => 'La fecha de finalización no es válida.',
+            'day_done.after_or_equal' => 'La fecha de finalización no puede ser anterior a la fecha de inicio.',
             'status.required' => 'El estado es obligatorio.',
         ]);
 
