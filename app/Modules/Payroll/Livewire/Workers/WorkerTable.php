@@ -4,17 +4,19 @@ namespace App\Modules\Payroll\Livewire\Workers;
 
 use App\Modules\Payroll\Services\PayrollService;
 use Flux\Flux;
-use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
 class WorkerTable extends Component
 {
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     #[Computed]
-    public function workers(): Collection
+    public function workers(): array
     {
-        return app(PayrollService::class)->getWorkers();
+        return app(PayrollService::class)->getWorkersWithBalances();
     }
 
     public function openEditModal(int $id): void

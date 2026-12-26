@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'start_date',
     'end_date',
     'notes',
+    'is_closed',
+    'closed_at',
 ])]
 class WorkWeek extends Model
 {
@@ -30,6 +32,8 @@ class WorkWeek extends Model
         return [
             'start_date' => 'date',
             'end_date' => 'date',
+            'is_closed' => 'boolean',
+            'closed_at' => 'date',
         ];
     }
 

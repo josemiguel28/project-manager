@@ -21,11 +21,17 @@
                     <flux:sidebar.item icon="user-group" :href="route('clients.index')" :current="request()->routeIs('clients.*')" wire:navigate>
                         {{ __('Clientes') }}
                     </flux:sidebar.item>
-                    <flux:sidebar.item icon="users" :href="route('payroll.workers')" :current="request()->routeIs('payroll.workers')" wire:navigate>
-                        {{ __('Trabajadores') }}
+                </flux:sidebar.group>
+
+                <flux:sidebar.group :heading="__('Nómina')" class="grid">
+                    <flux:sidebar.item icon="banknotes" :href="route('payroll.pending')" :current="request()->routeIs('payroll.pending')" wire:navigate>
+                        {{ __('Por pagar') }}
                     </flux:sidebar.item>
                     <flux:sidebar.item icon="calendar-days" :href="route('payroll.weeks')" :current="request()->routeIs('payroll.weeks') || request()->routeIs('payroll.weeks.show')" wire:navigate>
                         {{ __('Semanas') }}
+                    </flux:sidebar.item>
+                    <flux:sidebar.item icon="users" :href="route('payroll.workers')" :current="request()->routeIs('payroll.workers') || request()->routeIs('payroll.workers.show')" wire:navigate>
+                        {{ __('Trabajadores') }}
                     </flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.nav>
