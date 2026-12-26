@@ -1,18 +1,22 @@
-<div class="space-y-5">
+<div class="mx-auto max-w-7xl space-y-6">
 
-    <div class="flex items-center justify-between">
-        <flux:heading size="xl">Semanas</flux:heading>
-
-        <button
-            wire:click="openCreateModal"
-            class="inline-flex items-center gap-1.5 rounded-md bg-amber-500 px-4 py-2 text-sm font-bold text-slate-900 transition-colors hover:bg-amber-600 active:scale-95"
-        >
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
-            </svg>
-            Nueva Semana
-        </button>
-    </div>
+    <x-ui.page-header
+        title="Semanas"
+        subtitle="Historial semanal de jornadas, gastos, pagos y saldos."
+    >
+        <x-slot:actions>
+            <button
+                type="button"
+                wire:click="openCreateModal"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white shadow-[0_1px_2px_0_rgba(15,23,42,0.08)] transition-colors hover:bg-slate-800 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+            >
+                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Nueva semana
+            </button>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     <livewire:payroll.weeks.list />
     <livewire:payroll.weeks.form />

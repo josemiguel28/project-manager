@@ -3,9 +3,11 @@
 namespace App\Modules\Payroll\Livewire\Workers;
 
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Layout('layouts.app')]
+#[Title('Trabajadores')]
 class WorkerManager extends Component
 {
     public function openCreateModal(): void
