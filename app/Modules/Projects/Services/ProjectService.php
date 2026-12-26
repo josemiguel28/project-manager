@@ -87,6 +87,22 @@ class ProjectService
     }
 
     /**
+     * @return Collection<int, Project>
+     */
+    public function getActivePreview(int $limit = 4): Collection
+    {
+        return Project::query()
+            ->with('client:id,name')
+            ->withSum('approvedExtras', 'amount')
+            ->withSum('payments', 'amount')
+            ->where('status', ProjectStatus::Active)
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      */
     public function saveProject(array $data, ?int $id = null): Project

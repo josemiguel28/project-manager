@@ -1,93 +1,91 @@
-<div class="space-y-5">
+<div class="space-y-4">
 
-    {{-- Búsqueda + Filtros --}}
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div class="relative flex-1">
-            <svg class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-            </svg>
-            <input
-                type="text"
-                wire:model.live.debounce.300ms="search"
-                placeholder="Buscar por tienda, sitio, Work Order ID o asignado…"
-                class="w-full rounded-md border border-slate-300 bg-white py-2 pl-9 pr-4 text-sm text-slate-800 placeholder-slate-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200"
-            />
-        </div>
-        <div class="flex gap-1.5">
-            <button
-                wire:click="$set('statusFilter', 'all')"
-                class="rounded-md px-3 py-1.5 text-xs font-semibold transition-colors
-                    {{ $statusFilter === 'all'
-                        ? 'bg-slate-900 text-white'
-                        : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900' }}"
-            >Todos</button>
-            @foreach (\App\Modules\WorkOrders\Enums\WorkOrderStatus::cases() as $statusCase)
+    {{-- Buscador + filtros segmentados --}}
+    <search aria-label="Buscar y filtrar órdenes">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="relative flex-1 sm:max-w-md">
+                <label for="wo-search" class="sr-only">Buscar órdenes</label>
+                <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input
+                    id="wo-search"
+                    type="search"
+                    wire:model.live.debounce.300ms="search"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    placeholder="Buscar tienda, sitio, Work Order, invoice…"
+                    class="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-800 placeholder-slate-400 shadow-[0_1px_2px_0_rgba(15,23,42,0.02)] transition-colors focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/5"
+                />
+            </div>
+
+            <div class="inline-flex flex-wrap gap-0.5 rounded-lg border border-slate-200/80 bg-slate-100/80 p-1">
                 <button
-                    wire:click="$set('statusFilter', '{{ $statusCase->value }}')"
-                    class="rounded-md px-3 py-1.5 text-xs font-semibold transition-colors
-                        {{ $statusFilter === $statusCase->value
-                            ? 'bg-slate-900 text-white'
-                            : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900' }}"
-                >{{ $statusCase->label() }}</button>
-            @endforeach
+                    type="button"
+                    wire:click="$set('statusFilter', 'all')"
+                    class="rounded-md px-3 py-1 text-xs font-medium transition-all focus-visible:outline-2 focus-visible:outline-slate-900
+                        {{ $statusFilter === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800' }}"
+                >Todos</button>
+                @foreach (\App\Modules\WorkOrders\Enums\WorkOrderStatus::cases() as $statusCase)
+                    <button
+                        type="button"
+                        wire:click="$set('statusFilter', '{{ $statusCase->value }}')"
+                        class="rounded-md px-3 py-1 text-xs font-medium transition-all focus-visible:outline-2 focus-visible:outline-slate-900
+                            {{ $statusFilter === $statusCase->value ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800' }}"
+                    >{{ $statusCase->label() }}</button>
+                @endforeach
+            </div>
         </div>
-    </div>
+    </search>
 
-    {{-- Tabla --}}
-    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div class="overflow-x-auto">
+    {{-- Tabla limpia y compacta (7 columnas en vez de 11 apretadas) --}}
+    <div class="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_0_rgba(15,23,42,0.03)]">
+        <div tabindex="0" role="region" aria-labelledby="parkers-table-caption" class="overflow-x-auto">
             <table class="min-w-full text-sm">
-
-                <thead>
-                    <tr class="bg-slate-900">
-                        <th class="py-3.5 pl-5 pr-3 text-left text-xs font-semibold uppercase tracking-wider text-white">Store #</th>
-                        <th class="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-white">Sitio</th>
-                        <th class="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-white">Descripción / Nota</th>
-                        <th class="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-white">Work Order ID</th>
-                        <th class="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-white">Inicio</th>
-                        <th class="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-white">Fin</th>
-                        <th class="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-white">Asignado</th>
-                        <th class="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-white">Monto</th>
-                        <th class="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-white">Invoice #</th>
-                        <th class="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-white">Estado</th>
-                        <th class="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-white"></th>
+                <caption id="parkers-table-caption" class="sr-only">Órdenes de servicio de Parker's Job Store</caption>
+                <thead class="border-b border-slate-200/80 bg-slate-50/80">
+                    <tr>
+                        <th scope="col" class="py-3 pl-5 pr-3 text-left text-[11px] font-medium uppercase tracking-wider text-slate-500">Tienda</th>
+                        <th scope="col" class="px-3 py-3 text-left text-[11px] font-medium uppercase tracking-wider text-slate-500">Servicio</th>
+                        <th scope="col" class="px-3 py-3 text-left text-[11px] font-medium uppercase tracking-wider text-slate-500">Work Order</th>
+                        <th scope="col" class="px-3 py-3 text-left text-[11px] font-medium uppercase tracking-wider text-slate-500">Fechas</th>
+                        <th scope="col" class="px-3 py-3 text-left text-[11px] font-medium uppercase tracking-wider text-slate-500">Asignado</th>
+                        <th scope="col" class="px-3 py-3 text-right text-[11px] font-medium uppercase tracking-wider text-slate-500">Monto / Invoice</th>
+                        <th scope="col" class="py-3 pl-3 pr-5 text-right text-[11px] font-medium uppercase tracking-wider text-slate-500">Estado</th>
                     </tr>
                 </thead>
 
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($this->workOrders as $wo)
-                        @php
-                            $isEven = $loop->index % 2 !== 0;
-                            $indicator = $wo->status->indicatorClasses();
-                            $rowBg = $wo->status->rowClasses($isEven);
-                        @endphp
-                        <tr wire:key="row-{{ $wo->id }}" class="group {{ $rowBg }} transition-colors">
+                        <tr wire:key="row-{{ $wo->id }}" class="group transition-colors hover:bg-slate-50/70">
 
-                            <td class="relative whitespace-nowrap py-4 pl-5 pr-3">
-                                <span class="absolute inset-y-0 left-0 w-0.75 {{ $indicator }}"></span>
-                                <span class="font-semibold text-slate-800">{{ $wo->store_number }}</span>
+                            {{-- Tienda + Sitio --}}
+                            <td class="whitespace-nowrap py-3.5 pl-5 pr-3 align-top">
+                                <p class="font-medium text-slate-900">{{ $wo->site }}</p>
+                                <p class="mt-0.5 font-mono text-xs text-slate-400">Store #{{ $wo->store_number }}</p>
                             </td>
 
-                            <td class="whitespace-nowrap px-3 py-4 font-medium text-slate-700">{{ $wo->site }}</td>
-
-                            <td class="px-3 py-4" style="max-width: 220px; min-width: 150px;">
-                                <p class="truncate font-medium text-slate-800" title="{{ $wo->service_description }}">{{ $wo->service_description }}</p>
+                            {{-- Servicio + Nota --}}
+                            <td class="max-w-xs px-3 py-3.5 align-top">
+                                <p class="line-clamp-2 font-medium text-slate-800" title="{{ $wo->service_description }}">{{ $wo->service_description }}</p>
                                 @if ($wo->notes)
-                                    <p class="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-400" title="{{ $wo->notes }}">
-                                        <svg class="-mt-px mr-0.5 inline h-3 w-3 shrink-0 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/>
-                                        </svg>{{ $wo->notes }}
-                                    </p>
+                                    <p class="mt-1 line-clamp-1 text-xs text-slate-400" title="{{ $wo->notes }}">{{ $wo->notes }}</p>
                                 @endif
                             </td>
 
-                            <td class="whitespace-nowrap px-3 py-4">
+                            {{-- Work Order ID (+ link Gmail) --}}
+                            <td class="whitespace-nowrap px-3 py-3.5 align-top">
                                 @if ($wo->gmail_link)
-                                    <a href="{{ $wo->gmail_link }}" target="_blank" rel="noopener noreferrer"
-                                       class="inline-flex items-center gap-1 font-mono text-xs font-semibold text-amber-600 underline-offset-2 hover:text-amber-800 hover:underline">
+                                    <a
+                                        href="{{ $wo->gmail_link }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-1 font-mono text-xs font-medium text-slate-700 underline decoration-slate-300 underline-offset-2 transition-colors hover:text-amber-700 hover:decoration-amber-400"
+                                    >
                                         {{ $wo->work_order_id }}
-                                        <svg class="h-3 w-3 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                                        <svg class="h-3 w-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                                         </svg>
                                     </a>
                                 @else
@@ -95,92 +93,89 @@
                                 @endif
                             </td>
 
-                            <td class="whitespace-nowrap px-3 py-4 text-xs text-slate-500">
-                                {{ $wo->date_started?->format('m/d/Y') ?? '' }}<span class="text-slate-300">{{ $wo->date_started ? '' : '–' }}</span>
-                            </td>
-                            <td class="whitespace-nowrap px-3 py-4 text-xs text-slate-500">
-                                {{ $wo->day_done?->format('m/d/Y') ?? '' }}<span class="text-slate-300">{{ $wo->day_done ? '' : '–' }}</span>
-                            </td>
-
-                            <td class="whitespace-nowrap px-3 py-4 text-slate-700">
-                                @if ($wo->assigned_name)
-                                    {{ $wo->assigned_name }}
-                                @else
-                                    <span class="text-slate-300">–</span>
-                                @endif
+                            {{-- Fechas agrupadas --}}
+                            <td class="whitespace-nowrap px-3 py-3.5 align-top text-xs tabular-nums">
+                                <p class="text-slate-600">
+                                    <span class="text-slate-400">Ini:</span> {{ $wo->date_started?->format('m/d/Y') ?? '–' }}
+                                </p>
+                                <p class="mt-0.5 text-slate-600">
+                                    <span class="text-slate-400">Fin:</span> {{ $wo->day_done?->format('m/d/Y') ?? '–' }}
+                                </p>
                             </td>
 
-                            <td class="whitespace-nowrap px-3 py-4 font-semibold text-slate-800">
-                                @if ($wo->amount !== null)
-                                    ${{ number_format($wo->amount, 2) }}
-                                @else
-                                    <span class="text-slate-300">–</span>
-                                @endif
+                            {{-- Asignado --}}
+                            <td class="whitespace-nowrap px-3 py-3.5 align-top text-xs text-slate-600">
+                                {{ $wo->assigned_name ?: '–' }}
                             </td>
 
-                            <td class="whitespace-nowrap px-3 py-4">
+                            {{-- Monto + Invoice --}}
+                            <td class="whitespace-nowrap px-3 py-3.5 text-right align-top tabular-nums">
+                                <p class="text-sm font-medium text-slate-900">
+                                    {{ $wo->amount !== null ? '$'.number_format($wo->amount, 2) : '–' }}
+                                </p>
                                 @if ($wo->invoice_number && $wo->invoice_link)
-                                    <a href="{{ $wo->invoice_link }}" target="_blank" rel="noopener noreferrer"
-                                       class="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 underline-offset-2 hover:text-amber-800 hover:underline">
-                                        {{ $wo->invoice_number }}
-                                        <svg class="h-3 w-3 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-                                        </svg>
+                                    <a
+                                        href="{{ $wo->invoice_link }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="mt-0.5 inline-flex items-center gap-0.5 text-xs text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-amber-700 hover:decoration-amber-400"
+                                    >
+                                        {{ $wo->invoice_number }} ↗
                                     </a>
                                 @elseif ($wo->invoice_number)
-                                    <span class="text-xs text-slate-600">{{ $wo->invoice_number }}</span>
-                                @else
-                                    <span class="text-slate-300">–</span>
+                                    <p class="mt-0.5 text-xs text-slate-400">{{ $wo->invoice_number }}</p>
                                 @endif
                             </td>
 
-                            <td class="whitespace-nowrap px-3 py-4">
-                                <flux:dropdown position="bottom" align="start">
+                            {{-- Estado + acciones discretas --}}
+                            <td class="whitespace-nowrap py-3.5 pl-3 pr-5 text-right align-top">
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    <flux:dropdown position="bottom" align="end">
+                                        <button
+                                            type="button"
+                                            class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-slate-900 {{ $wo->status->badgeClasses() }}"
+                                        >
+                                            <span class="h-1.5 w-1.5 rounded-full {{ $wo->status->dotClasses() }}" aria-hidden="true"></span>
+                                            {{ $wo->status->label() }}
+                                            <svg class="h-3 w-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                            </svg>
+                                        </button>
+
+                                        <flux:menu>
+                                            @foreach (\App\Modules\WorkOrders\Enums\WorkOrderStatus::cases() as $opt)
+                                                @if ($opt !== $wo->status)
+                                                    <flux:menu.item wire:click="quickChangeStatus({{ $wo->id }}, '{{ $opt->value }}')">
+                                                        <span class="inline-flex items-center gap-2">
+                                                            <span class="h-1.5 w-1.5 rounded-full {{ $opt->dotClasses() }}" aria-hidden="true"></span>
+                                                            {{ $opt->label() }}
+                                                        </span>
+                                                    </flux:menu.item>
+                                                @endif
+                                            @endforeach
+                                        </flux:menu>
+                                    </flux:dropdown>
+
                                     <button
                                         type="button"
-                                        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-all active:scale-95 {{ $wo->status->badgeClasses() }}"
-                                    >
-                                        <span class="h-1.5 w-1.5 rounded-full {{ $wo->status->dotClasses() }}"></span>
-                                        {{ $wo->status->label() }}
-                                        <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
-                                        </svg>
-                                    </button>
-
-                                    <flux:menu>
-                                        @foreach (\App\Modules\WorkOrders\Enums\WorkOrderStatus::cases() as $opt)
-                                            @if ($opt !== $wo->status)
-                                                <flux:menu.item wire:click="quickChangeStatus({{ $wo->id }}, '{{ $opt->value }}')">
-                                                    <span class="inline-flex items-center gap-2">
-                                                        <span class="h-2 w-2 rounded-full {{ $opt->dotClasses() }}"></span>
-                                                        {{ $opt->label() }}
-                                                    </span>
-                                                </flux:menu.item>
-                                            @endif
-                                        @endforeach
-                                    </flux:menu>
-                                </flux:dropdown>
-                            </td>
-
-                            <td class="whitespace-nowrap px-3 py-4">
-                                <div class="flex items-center gap-1 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100">
-                                    <button
                                         wire:click="openEditModal({{ $wo->id }})"
-                                        title="Editar"
-                                        class="rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                                        aria-label="Editar orden {{ $wo->work_order_id }}"
+                                        class="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-slate-900"
                                     >
-                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                         </svg>
                                     </button>
+
                                     <button
+                                        type="button"
                                         wire:click="delete({{ $wo->id }})"
-                                        wire:confirm="¿Eliminar este job? Esta acción no se puede deshacer."
-                                        title="Eliminar"
-                                        class="rounded p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                                        wire:confirm="¿Eliminar la orden {{ $wo->work_order_id }}? Esta acción no se puede deshacer."
+                                        aria-label="Eliminar orden {{ $wo->work_order_id }}"
+                                        class="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-2 focus-visible:outline-rose-600"
                                     >
-                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                                         </svg>
                                     </button>
                                 </div>
@@ -189,19 +184,21 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="11" class="py-20 text-center">
-                                <svg class="mx-auto h-12 w-12 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
-                                </svg>
-                                <p class="mt-4 font-semibold text-slate-500">No se encontraron trabajos</p>
-                                <p class="mt-1 text-sm text-slate-400">
-                                    {{ $search ? 'Intenta con otros términos de búsqueda.' : 'Agrega un nuevo job con el botón superior.' }}
-                                </p>
+                            <td colspan="7">
+                                <x-ui.empty-state
+                                    title="No se encontraron órdenes"
+                                    :description="$search ? 'Intenta con otros términos de búsqueda o cambia el filtro de estado.' : 'Crea tu primera orden con el botón Nueva orden.'"
+                                >
+                                    <x-slot:icon>
+                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                                        </svg>
+                                    </x-slot:icon>
+                                </x-ui.empty-state>
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
-
             </table>
         </div>
     </div>

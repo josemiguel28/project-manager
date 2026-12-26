@@ -1,27 +1,31 @@
-<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+<section aria-label="Resumen de Parker's Job Store" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
 
-    <div class="rounded-lg border border-slate-200 border-l-4 border-l-amber-500 bg-white p-5 shadow-sm">
-        <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Cobrado este mes</p>
-        <p class="mt-2 text-3xl font-bold text-slate-900">${{ number_format($this->metrics['total_billed_month'], 2) }}</p>
-        <p class="mt-1 text-sm text-slate-400">{{ now()->translatedFormat('F') }} {{ now()->year }}</p>
-    </div>
+    <x-ui.kpi-card
+        label="Cobrado este mes"
+        :value="'$'.number_format($this->metrics['total_billed_month'], 2)"
+        :hint="ucfirst(now()->translatedFormat('F')).' '.now()->year"
+        tone="emerald"
+    />
 
-    <div class="rounded-lg border border-slate-200 border-l-4 border-l-slate-700 bg-white p-5 shadow-sm">
-        <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Cobrado este año</p>
-        <p class="mt-2 text-3xl font-bold text-slate-900">${{ number_format($this->metrics['total_billed_year'], 2) }}</p>
-        <p class="mt-1 text-sm text-slate-400">Acumulado {{ now()->year }}</p>
-    </div>
+    <x-ui.kpi-card
+        label="Cobrado este año"
+        :value="'$'.number_format($this->metrics['total_billed_year'], 2)"
+        :hint="'Acumulado '.now()->year"
+        tone="neutral"
+    />
 
-    <div class="rounded-lg border border-slate-200 border-l-4 border-l-emerald-500 bg-white p-5 shadow-sm">
-        <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Completados este mes</p>
-        <p class="mt-2 text-3xl font-bold text-slate-900">{{ $this->metrics['completed_this_month'] }}</p>
-        <p class="mt-1 text-sm text-slate-400">Jobs finalizados</p>
-    </div>
+    <x-ui.kpi-card
+        label="Completadas este mes"
+        :value="$this->metrics['completed_this_month']"
+        hint="Órdenes finalizadas"
+        tone="amber"
+    />
 
-    <div class="rounded-lg border border-slate-200 border-l-4 border-l-rose-400 bg-white p-5 shadow-sm">
-        <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Pendientes / En progreso</p>
-        <p class="mt-2 text-3xl font-bold text-rose-500">{{ $this->metrics['pending_count'] }}</p>
-        <p class="mt-1 text-sm text-slate-400">Jobs activos</p>
-    </div>
+    <x-ui.kpi-card
+        label="Activas"
+        :value="$this->metrics['pending_count']"
+        hint="Pendientes o en progreso"
+        tone="rose"
+    />
 
-</div>
+</section>

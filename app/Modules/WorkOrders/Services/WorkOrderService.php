@@ -5,6 +5,7 @@ namespace App\Modules\WorkOrders\Services;
 use App\Modules\WorkOrders\Enums\WorkOrderStatus;
 use App\Modules\WorkOrders\Models\WorkOrder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 
 class WorkOrderService
 {
@@ -32,6 +33,20 @@ class WorkOrderService
     public function findOrFail(int $id): WorkOrder
     {
         return WorkOrder::findOrFail($id);
+    }
+
+    /**
+     * @return Collection<int, WorkOrder>
+     */
+    public function getActivePreview(int $limit = 5): Collection
+    {
+        return WorkOrder::query()
+            ->whereIn('status', [WorkOrderStatus::Pending, WorkOrderStatus::InProgress])
+            ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [WorkOrderStatus::InProgress->value])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
     }
 
     /**

@@ -3,17 +3,23 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-slate-50 antialiased">
-        <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+    <body class="min-h-screen bg-[#f8fafc] text-slate-900 antialiased">
+        <flux:sidebar sticky collapsible="mobile" class="border-e border-slate-200/80 bg-white">
             <flux:sidebar.header>
-                <x-app-logo :sidebar="true" href="{{ route('parkers.store') }}" wire:navigate />
+                <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
                 <flux:sidebar.collapse class="lg:hidden" />
             </flux:sidebar.header>
 
-            <flux:sidebar.nav>
-                <flux:sidebar.group :heading="__('Módulos')" class="grid">
+            <flux:sidebar.nav class="space-y-4">
+                <div class="grid">
+                    <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
+                        {{ __('Inicio') }}
+                    </flux:sidebar.item>
+                </div>
+
+                <flux:sidebar.group :heading="__('Operación')" class="grid">
                     <flux:sidebar.item icon="wrench-screwdriver" :href="route('parkers.store')" :current="request()->routeIs('parkers.store')" wire:navigate>
-                        {{ __('Jobs') }}
+                        {{ __("Parker's Job Store") }}
                     </flux:sidebar.item>
                     <flux:sidebar.item icon="building-office-2" :href="route('projects.index')" :current="request()->routeIs('projects.*')" wire:navigate>
                         {{ __('Proyectos') }}
@@ -46,7 +52,7 @@
         </flux:sidebar>
 
         <!-- Mobile User Menu -->
-        <flux:header class="lg:hidden">
+        <flux:header class="border-b border-slate-200/80 bg-white lg:hidden">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
 
             <flux:spacer />
