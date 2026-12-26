@@ -30,7 +30,6 @@
                     $monthLabor = $group['labor_total'];
                     $monthExpenses = $group['expense_total'];
                     $monthLegacyExtra = $group['legacy_extra_total'];
-                    $monthCategories = $group['expenses_by_category'];
                     $panelId = 'month-panel-'.$loop->index;
                 @endphp
 
@@ -52,16 +51,16 @@
                             </svg>
 
                             <div class="min-w-0 flex-1">
-                                <div class="flex flex-wrap items-center gap-2">
+                                <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
                                     <span class="text-sm font-semibold text-slate-900">{{ $group['label'] }}</span>
                                     @if ($pendingCount > 0)
-                                        <span class="rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-medium text-rose-700">
+                                        <span class="text-[11px] font-medium text-rose-600 tabular-nums">
                                             {{ $pendingCount }} {{ $pendingCount === 1 ? 'saldo pendiente' : 'saldos pendientes' }}
                                         </span>
                                     @endif
                                     @if ($group['pending_receipts'] > 0)
-                                        <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800">
-                                            {{ $group['pending_receipts'] }} {{ $group['pending_receipts'] === 1 ? 'recibo' : 'recibos' }}
+                                        <span class="text-[11px] text-slate-400 tabular-nums">
+                                            · {{ $group['pending_receipts'] }} {{ $group['pending_receipts'] === 1 ? 'recibo pendiente' : 'recibos pendientes' }}
                                         </span>
                                     @endif
                                 </div>
@@ -74,7 +73,7 @@
                                         <span class="text-slate-500">Mano de obra: ${{ number_format($monthLabor, 2) }}</span>
                                     @endif
                                     @if ($monthExpenses > 0)
-                                        <span class="font-medium text-amber-700">Gastos: ${{ number_format($monthExpenses, 2) }}</span>
+                                        <span class="text-slate-500">Gastos: ${{ number_format($monthExpenses, 2) }}</span>
                                     @endif
                                     @if ($monthLegacyExtra > 0)
                                         <span class="text-slate-500">Extra previo: ${{ number_format($monthLegacyExtra, 2) }}</span>
@@ -83,15 +82,6 @@
                                         <span class="font-medium text-rose-600">Debe: ${{ number_format($monthBalance, 2) }}</span>
                                     @endif
                                 </div>
-                                @if (! empty($monthCategories))
-                                    <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                                        @foreach ($monthCategories as $category => $amount)
-                                            <span class="inline-flex items-center gap-1 rounded-full bg-amber-50/70 px-2 py-0.5 text-[10px] font-medium tabular-nums text-amber-800">
-                                                {{ $category }} <span class="text-amber-700/90">${{ number_format($amount, 2) }}</span>
-                                            </span>
-                                        @endforeach
-                                    </div>
-                                @endif
                             </div>
                         </button>
                     </h2>
@@ -131,8 +121,8 @@
                                             <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">Cerrada</span>
                                         @endif
                                         @if ($item['pending_receipts'] > 0)
-                                            <span class="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800">
-                                                {{ $item['pending_receipts'] }} {{ $item['pending_receipts'] === 1 ? 'recibo' : 'recibos' }}
+                                            <span class="text-[11px] text-slate-400 tabular-nums">
+                                                · {{ $item['pending_receipts'] }} {{ $item['pending_receipts'] === 1 ? 'recibo pendiente' : 'recibos pendientes' }}
                                             </span>
                                         @endif
                                     </div>
@@ -146,24 +136,29 @@
                                         @endif
                                     </p>
                                     @if ($weekLabor > 0 || $weekExpenses > 0 || $weekLegacyExtra > 0)
-                                        <div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 pl-3.5 text-[11px] tabular-nums">
-                                            @if ($weekLabor > 0)
-                                                <span class="text-slate-500">Mano de obra ${{ number_format($weekLabor, 2) }}</span>
-                                            @endif
-                                            @if ($weekExpenses > 0)
-                                                <span class="font-medium text-amber-700">Gastos ${{ number_format($weekExpenses, 2) }}</span>
-                                            @endif
-                                            @foreach ($weekCategories as $category => $amount)
-                                                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
-                                                    {{ $category }} ${{ number_format($amount, 2) }}
-                                                </span>
-                                            @endforeach
-                                            @if ($weekLegacyExtra > 0)
-                                                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
-                                                    Extra previo ${{ number_format($weekLegacyExtra, 2) }}
-                                                </span>
-                                            @endif
-                                        </div>
+                                        <p class="mt-1 pl-3.5 text-[11px] leading-relaxed tabular-nums text-slate-500">
+                                            @php
+                                                $parts = [];
+                                                if ($weekLabor > 0) {
+                                                    $parts[] = 'Mano de obra $'.number_format($weekLabor, 2);
+                                                }
+                                                if ($weekExpenses > 0) {
+                                                    $expenseText = 'Gastos $'.number_format($weekExpenses, 2);
+                                                    if (! empty($weekCategories)) {
+                                                        $catParts = [];
+                                                        foreach ($weekCategories as $category => $amount) {
+                                                            $catParts[] = $category.' $'.number_format($amount, 2);
+                                                        }
+                                                        $expenseText .= ' ('.implode(', ', $catParts).')';
+                                                    }
+                                                    $parts[] = $expenseText;
+                                                }
+                                                if ($weekLegacyExtra > 0) {
+                                                    $parts[] = 'Extra previo $'.number_format($weekLegacyExtra, 2);
+                                                }
+                                            @endphp
+                                            {{ implode(' · ', $parts) }}
+                                        </p>
                                     @endif
                                 </div>
 
