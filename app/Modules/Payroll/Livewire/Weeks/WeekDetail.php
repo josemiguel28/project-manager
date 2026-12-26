@@ -115,7 +115,7 @@ class WeekDetail extends Component
     }
 
     /**
-     * @return array{base_total: float, work_total: float, expense_total: float, legacy_extra_total: float, total_due: float, total_paid: float, balance: float, pending_receipts: int, paid_count: int, total_count: int}
+     * @return array{base_total: float, work_total: float, labor_total: float, expense_total: float, expenses_by_category: array<string, float>, legacy_extra_total: float, total_due: float, total_paid: float, balance: float, pending_receipts: int, paid_count: int, total_count: int}
      */
     #[Computed]
     public function totals(): array
@@ -123,6 +123,7 @@ class WeekDetail extends Component
         $baseTotal = 0.0;
         $workTotal = 0.0;
         $expenseTotal = 0.0;
+        $expensesByCategory = [];
         $legacyTotal = 0.0;
         $totalDue = 0.0;
         $totalPaid = 0.0;
@@ -139,15 +140,24 @@ class WeekDetail extends Component
             $totalPaid += $summary['total_paid'];
             $receipts += $summary['pending_receipts'];
 
+            foreach ($summary['expenses_by_category'] as $category => $amount) {
+                $expensesByCategory[$category] = ($expensesByCategory[$category] ?? 0.0) + $amount;
+            }
+
             if ($summary['status']->value === 'paid') {
                 $paidCount++;
             }
         }
 
+        $expensesByCategory = array_map(fn (float $sum) => round($sum, 2), $expensesByCategory);
+        arsort($expensesByCategory);
+
         return [
             'base_total' => round($baseTotal, 2),
             'work_total' => round($workTotal, 2),
+            'labor_total' => round($baseTotal + $workTotal, 2),
             'expense_total' => round($expenseTotal, 2),
+            'expenses_by_category' => $expensesByCategory,
             'legacy_extra_total' => round($legacyTotal, 2),
             'total_due' => round($totalDue, 2),
             'total_paid' => round($totalPaid, 2),

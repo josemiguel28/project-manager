@@ -127,7 +127,7 @@
         <x-ui.kpi-card
             label="Total generado"
             :value="'$'.number_format($totals['total_due'], 2)"
-            hint="Base + jornadas + gastos"
+            :hint="'Mano de obra $'.number_format($totals['labor_total'], 2).' · Gastos $'.number_format($totals['expense_total'] + $totals['legacy_extra_total'], 2)"
             tone="neutral"
         />
 
@@ -152,6 +152,28 @@
             tone="amber"
         />
     </section>
+
+    {{-- Desglose de gastos de la semana --}}
+    @if (! empty($totals['expenses_by_category']) || $totals['legacy_extra_total'] > 0)
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white px-5 py-3 shadow-[0_1px_2px_0_rgba(15,23,42,0.03)]">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Desglose de gastos de la semana</span>
+                @foreach ($totals['expenses_by_category'] as $category => $amount)
+                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-50/80 px-2.5 py-0.5 text-xs font-medium tabular-nums text-amber-800">
+                        {{ $category }} <span class="font-semibold">${{ number_format($amount, 2) }}</span>
+                    </span>
+                @endforeach
+                @if ($totals['legacy_extra_total'] > 0)
+                    <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium tabular-nums text-slate-600">
+                        Extra previo <span class="font-semibold">${{ number_format($totals['legacy_extra_total'], 2) }}</span>
+                    </span>
+                @endif
+            </div>
+            <span class="text-xs tabular-nums text-slate-500">
+                Total gastos: <strong class="font-semibold text-slate-800">${{ number_format($totals['expense_total'] + $totals['legacy_extra_total'], 2) }}</strong>
+            </span>
+        </div>
+    @endif
 
     {{-- SECCIÓN 1 (ARRIBA): Resumen automático de pagos --}}
     <section class="space-y-2.5" aria-labelledby="week-summary-heading">

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Payroll\Models;
 
+use App\Modules\Payroll\Enums\ExpenseCategory;
 use App\Modules\Payroll\Enums\PaymentStatus;
 use App\Modules\Payroll\Enums\PayrollEntryType;
 use Database\Factories\WorkerWeekEntryFactory;
@@ -63,6 +64,7 @@ class WorkerWeekEntry extends Model
      *   base_pay: float,
      *   work_total: float,
      *   expense_total: float,
+     *   expenses_by_category: array<string, float>,
      *   legacy_extra: float,
      *   total_due: float,
      *   total_paid: float,
@@ -83,12 +85,25 @@ class WorkerWeekEntry extends Model
             ->where('entry_type', PayrollEntryType::Work)
             ->sum(fn (WorkerDayAssignment $item) => (float) ($item->amount ?? 0));
 
-        $expenseTotal = (float) $assignments
-            ->where('entry_type', PayrollEntryType::Expense)
+        $expenseItems = $assignments->where('entry_type', PayrollEntryType::Expense);
+
+        $expenseTotal = (float) $expenseItems
             ->sum(fn (WorkerDayAssignment $item) => (float) ($item->amount ?? 0));
 
-        $pendingReceipts = $assignments
-            ->where('entry_type', PayrollEntryType::Expense)
+        $expensesByCategory = [];
+        foreach ($expenseItems as $item) {
+            $amount = (float) ($item->amount ?? 0);
+            if ($amount <= 0) {
+                continue;
+            }
+
+            $category = $item->category ?: ExpenseCategory::Other->value;
+            $expensesByCategory[$category] = ($expensesByCategory[$category] ?? 0.0) + $amount;
+        }
+        $expensesByCategory = array_map(fn (float $sum) => round($sum, 2), $expensesByCategory);
+        arsort($expensesByCategory);
+
+        $pendingReceipts = $expenseItems
             ->where('receipt_pending', true)
             ->count();
 
@@ -100,6 +115,7 @@ class WorkerWeekEntry extends Model
             'base_pay' => $basePay,
             'work_total' => $workTotal,
             'expense_total' => $expenseTotal,
+            'expenses_by_category' => $expensesByCategory,
             'legacy_extra' => $legacyExtra,
             'total_due' => $totalDue,
             'total_paid' => $totalPaid,

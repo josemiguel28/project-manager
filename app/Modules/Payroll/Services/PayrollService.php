@@ -254,7 +254,7 @@ class PayrollService
     }
 
     /**
-     * @return array<string, array{label: string, total_due: float, total_paid: float, balance: float, pending_count: int, pending_receipts: int, weeks: list<array{week: WorkWeek, total_due: float, total_paid: float, balance: float, paid_count: int, worker_count: int, pending_receipts: int}>}>
+     * @return array<string, array{label: string, total_due: float, total_paid: float, balance: float, labor_total: float, expense_total: float, legacy_extra_total: float, expenses_by_category: array<string, float>, pending_count: int, pending_receipts: int, weeks: list<array{week: WorkWeek, total_due: float, total_paid: float, balance: float, labor_total: float, expense_total: float, legacy_extra_total: float, expenses_by_category: array<string, float>, paid_count: int, worker_count: int, pending_receipts: int}>}>
      */
     public function getGroupedWeeks(): array
     {
@@ -269,6 +269,10 @@ class PayrollService
                     'total_due' => 0.0,
                     'total_paid' => 0.0,
                     'balance' => 0.0,
+                    'labor_total' => 0.0,
+                    'expense_total' => 0.0,
+                    'legacy_extra_total' => 0.0,
+                    'expenses_by_category' => [],
                     'pending_count' => 0,
                     'pending_receipts' => 0,
                     'weeks' => [],
@@ -277,6 +281,10 @@ class PayrollService
 
             $weekDue = 0.0;
             $weekPaid = 0.0;
+            $weekLabor = 0.0;
+            $weekExpenses = 0.0;
+            $weekLegacyExtra = 0.0;
+            $weekCategories = [];
             $paidCount = 0;
             $pendingCount = 0;
             $receiptsCount = 0;
@@ -285,7 +293,15 @@ class PayrollService
                 $summary = $entry->summary();
                 $weekDue += $summary['total_due'];
                 $weekPaid += $summary['total_paid'];
+                $weekLabor += $summary['base_pay'] + $summary['work_total'];
+                $weekExpenses += $summary['expense_total'];
+                $weekLegacyExtra += $summary['legacy_extra'];
                 $receiptsCount += $summary['pending_receipts'];
+
+                foreach ($summary['expenses_by_category'] as $category => $amount) {
+                    $weekCategories[$category] = ($weekCategories[$category] ?? 0.0) + $amount;
+                    $groups[$key]['expenses_by_category'][$category] = ($groups[$key]['expenses_by_category'][$category] ?? 0.0) + $amount;
+                }
 
                 if ($summary['status'] === PaymentStatus::Paid) {
                     $paidCount++;
@@ -295,11 +311,16 @@ class PayrollService
                 }
             }
 
+            $weekCategories = array_map(fn (float $sum) => round($sum, 2), $weekCategories);
+            arsort($weekCategories);
             $weekBalance = round($weekDue - $weekPaid, 2);
 
             $groups[$key]['total_due'] += $weekDue;
             $groups[$key]['total_paid'] += $weekPaid;
             $groups[$key]['balance'] += $weekBalance;
+            $groups[$key]['labor_total'] += $weekLabor;
+            $groups[$key]['expense_total'] += $weekExpenses;
+            $groups[$key]['legacy_extra_total'] += $weekLegacyExtra;
             $groups[$key]['pending_count'] += $pendingCount;
             $groups[$key]['pending_receipts'] += $receiptsCount;
             $groups[$key]['weeks'][] = [
@@ -307,10 +328,27 @@ class PayrollService
                 'total_due' => round($weekDue, 2),
                 'total_paid' => round($weekPaid, 2),
                 'balance' => $weekBalance,
+                'labor_total' => round($weekLabor, 2),
+                'expense_total' => round($weekExpenses, 2),
+                'legacy_extra_total' => round($weekLegacyExtra, 2),
+                'expenses_by_category' => $weekCategories,
                 'paid_count' => $paidCount,
                 'worker_count' => $week->entries->count(),
                 'pending_receipts' => $receiptsCount,
             ];
+        }
+
+        foreach ($groups as $key => $group) {
+            $groups[$key]['total_due'] = round($group['total_due'], 2);
+            $groups[$key]['total_paid'] = round($group['total_paid'], 2);
+            $groups[$key]['balance'] = round($group['balance'], 2);
+            $groups[$key]['labor_total'] = round($group['labor_total'], 2);
+            $groups[$key]['expense_total'] = round($group['expense_total'], 2);
+            $groups[$key]['legacy_extra_total'] = round($group['legacy_extra_total'], 2);
+
+            $categories = array_map(fn (float $sum) => round($sum, 2), $group['expenses_by_category']);
+            arsort($categories);
+            $groups[$key]['expenses_by_category'] = $categories;
         }
 
         return $groups;

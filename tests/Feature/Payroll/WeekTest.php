@@ -267,3 +267,93 @@ test('week detail can update notes and add a missing active worker', function ()
     expect($week->entries)->toHaveCount(2);
     expect($week->entries->pluck('worker_id'))->toContain($missing->id);
 });
+
+test('grouped weeks and week detail aggregate labor and expenses by category', function () {
+    $week = WorkWeek::factory()->create([
+        'start_date' => '2026-12-01',
+        'end_date' => '2026-12-07',
+    ]);
+    $workerA = Worker::factory()->create(['name' => 'Ana']);
+    $workerB = Worker::factory()->create(['name' => 'Luis']);
+
+    $entryA = WorkerWeekEntry::factory()->create([
+        'work_week_id' => $week->id,
+        'worker_id' => $workerA->id,
+        'base_pay' => 500,
+        'extra_amount' => 30,
+    ]);
+    $entryB = WorkerWeekEntry::factory()->create([
+        'work_week_id' => $week->id,
+        'worker_id' => $workerB->id,
+        'base_pay' => null,
+    ]);
+
+    $service = app(PayrollService::class);
+    $service->saveDayItem($week->id, $entryA->id, [
+        'work_date' => '2026-12-02',
+        'entry_type' => PayrollEntryType::Expense->value,
+        'category' => 'Gasolina',
+        'assignment_notes' => 'Tanque',
+        'amount' => '80',
+    ]);
+    $service->saveDayItem($week->id, $entryB->id, [
+        'work_date' => '2026-12-03',
+        'entry_type' => PayrollEntryType::Work->value,
+        'assignment_notes' => 'Pintura',
+        'amount' => '200',
+    ]);
+    $service->saveDayItem($week->id, $entryB->id, [
+        'work_date' => '2026-12-03',
+        'entry_type' => PayrollEntryType::Expense->value,
+        'category' => 'Materiales',
+        'assignment_notes' => 'Rodillos',
+        'amount' => '150',
+    ]);
+    $service->saveDayItem($week->id, $entryB->id, [
+        'work_date' => '2026-12-04',
+        'entry_type' => PayrollEntryType::Expense->value,
+        'category' => 'Gasolina',
+        'assignment_notes' => 'Ida obra',
+        'amount' => '40',
+    ]);
+
+    $groups = $service->getGroupedWeeks();
+    $month = $groups['2026-12'];
+    $weekItem = $month['weeks'][0];
+
+    expect($month['labor_total'])->toBe(700.0);
+    expect($month['expense_total'])->toBe(270.0);
+    expect($month['legacy_extra_total'])->toBe(30.0);
+    expect($month['expenses_by_category'])->toBe([
+        'Materiales' => 150.0,
+        'Gasolina' => 120.0,
+    ]);
+    expect($weekItem['labor_total'])->toBe(700.0);
+    expect($weekItem['expense_total'])->toBe(270.0);
+    expect($weekItem['expenses_by_category'])->toBe([
+        'Materiales' => 150.0,
+        'Gasolina' => 120.0,
+    ]);
+
+    $totals = Livewire::test(WeekDetail::class, ['week' => $week])->instance()->totals;
+    expect($totals['labor_total'])->toBe(700.0);
+    expect($totals['expense_total'])->toBe(270.0);
+    expect($totals['expenses_by_category'])->toBe([
+        'Materiales' => 150.0,
+        'Gasolina' => 120.0,
+    ]);
+
+    $this->get(route('payroll.weeks'))
+        ->assertOk()
+        ->assertSee('Mano de obra')
+        ->assertSee('Materiales')
+        ->assertSee('Gasolina')
+        ->assertSee('Extra previo');
+
+    $this->get(route('payroll.weeks.show', $week))
+        ->assertOk()
+        ->assertSee('Desglose de gastos de la semana')
+        ->assertSee('Materiales')
+        ->assertSee('Gasolina')
+        ->assertSee('Extra previo');
+});

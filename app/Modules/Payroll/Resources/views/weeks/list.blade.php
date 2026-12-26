@@ -27,6 +27,10 @@
                     $pendingCount = $group['pending_count'];
                     $monthTotal = $group['total_due'];
                     $monthBalance = $group['balance'];
+                    $monthLabor = $group['labor_total'];
+                    $monthExpenses = $group['expense_total'];
+                    $monthLegacyExtra = $group['legacy_extra_total'];
+                    $monthCategories = $group['expenses_by_category'];
                     $panelId = 'month-panel-'.$loop->index;
                 @endphp
 
@@ -66,10 +70,28 @@
                                     @if ($monthTotal > 0)
                                         <span class="text-slate-600">Total: <strong class="font-medium text-slate-800">${{ number_format($monthTotal, 2) }}</strong></span>
                                     @endif
+                                    @if ($monthLabor > 0)
+                                        <span class="text-slate-500">Mano de obra: ${{ number_format($monthLabor, 2) }}</span>
+                                    @endif
+                                    @if ($monthExpenses > 0)
+                                        <span class="font-medium text-amber-700">Gastos: ${{ number_format($monthExpenses, 2) }}</span>
+                                    @endif
+                                    @if ($monthLegacyExtra > 0)
+                                        <span class="text-slate-500">Extra previo: ${{ number_format($monthLegacyExtra, 2) }}</span>
+                                    @endif
                                     @if ($monthBalance > 0)
                                         <span class="font-medium text-rose-600">Debe: ${{ number_format($monthBalance, 2) }}</span>
                                     @endif
                                 </div>
+                                @if (! empty($monthCategories))
+                                    <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                                        @foreach ($monthCategories as $category => $amount)
+                                            <span class="inline-flex items-center gap-1 rounded-full bg-amber-50/70 px-2 py-0.5 text-[10px] font-medium tabular-nums text-amber-800">
+                                                {{ $category }} <span class="text-amber-700/90">${{ number_format($amount, 2) }}</span>
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                @endif
                             </div>
                         </button>
                     </h2>
@@ -90,6 +112,10 @@
                                 $week = $item['week'];
                                 $weekTotal = $item['total_due'];
                                 $weekBalance = $item['balance'];
+                                $weekLabor = $item['labor_total'];
+                                $weekExpenses = $item['expense_total'];
+                                $weekLegacyExtra = $item['legacy_extra_total'];
+                                $weekCategories = $item['expenses_by_category'];
                                 $paidCount = $item['paid_count'];
                                 $totalWorkers = $item['worker_count'];
                             @endphp
@@ -119,6 +145,26 @@
                                             · <span class="italic">{{ $week->notes }}</span>
                                         @endif
                                     </p>
+                                    @if ($weekLabor > 0 || $weekExpenses > 0 || $weekLegacyExtra > 0)
+                                        <div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 pl-3.5 text-[11px] tabular-nums">
+                                            @if ($weekLabor > 0)
+                                                <span class="text-slate-500">Mano de obra ${{ number_format($weekLabor, 2) }}</span>
+                                            @endif
+                                            @if ($weekExpenses > 0)
+                                                <span class="font-medium text-amber-700">Gastos ${{ number_format($weekExpenses, 2) }}</span>
+                                            @endif
+                                            @foreach ($weekCategories as $category => $amount)
+                                                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                                                    {{ $category }} ${{ number_format($amount, 2) }}
+                                                </span>
+                                            @endforeach
+                                            @if ($weekLegacyExtra > 0)
+                                                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+                                                    Extra previo ${{ number_format($weekLegacyExtra, 2) }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                    @endif
                                 </div>
 
                                 <div class="shrink-0 text-right tabular-nums">
