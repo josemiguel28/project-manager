@@ -12,7 +12,7 @@ use Livewire\Component;
 class WeekList extends Component
 {
     /**
-     * @return array<string, array{label: string, total: float, pending_count: int, weeks: list<array{week: WorkWeek, total: float, paid_count: int, worker_count: int}>}>
+     * @return array<string, array{label: string, total_due: float, total_paid: float, balance: float, labor_total: float, expense_total: float, legacy_extra_total: float, expenses_by_category: array<string, float>, pending_count: int, pending_receipts: int, weeks: list<array{week: WorkWeek, total_due: float, total_paid: float, balance: float, labor_total: float, expense_total: float, legacy_extra_total: float, expenses_by_category: array<string, float>, paid_count: int, worker_count: int, pending_receipts: int}>}>
      */
     #[Computed]
     public function groupedWeeks(): array
